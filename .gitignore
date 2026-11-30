@@ -252,3 +252,25 @@ override.tf.json
 
 # Local OS metadata
 .DS_Store
+
+# Frontend dependencies and build outputs
+node_modules/
+.next/
+.vite/
+.vercel/
+coverage/
+
+# Additional ML artifacts
+*.safetensors
+*.h5
+*.joblib
+*.npy
+*.npz
+*.zip
+
+# Additional local infrastructure files
+*.tfplan*
+*.plan
+*.p12
+*.pfx
+credentials

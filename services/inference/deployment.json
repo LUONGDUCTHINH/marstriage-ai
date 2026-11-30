@@ -1,0 +1,9 @@
+{
+  "region": "ap-southeast-2",
+  "model_bucket": "marstriage-ai-dev-artifacts-0e67d967c3b278f14c6025972b",
+  "model_prefix": "models/segformer-b0/35ffc9a4064955f9fc4ad09d8b9d4b432fa29ce2790e807424c5976f83716c5e",
+  "model_version": "35ffc9a4064955f9fc4ad09d8b9d4b432fa29ce2790e807424c5976f83716c5e",
+  "manifest_key": "models/segformer-b0/35ffc9a4064955f9fc4ad09d8b9d4b432fa29ce2790e807424c5976f83716c5e/manifest.json",
+  "manifest_version_id": "0D_ApY1qQLVtb9o9d.EoUWCiYoW1ghvD",
+  "manifest_sha256": "23551d59116369425556eed9eb5bf89d6d71bc297964bc6b5a76d010965a0f1e"
+}

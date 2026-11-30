@@ -1,0 +1,21 @@
+{
+  "client_id": "17r2keug8olnq2mf25qs5ktvcm",
+  "domain_prefix": "marstriage-dev-588622054073",
+  "domain_url": "https://marstriage-dev-588622054073.auth.ap-southeast-2.amazoncognito.com",
+  "issuer": "https://cognito-idp.ap-southeast-2.amazonaws.com/ap-southeast-2_CdWd2raN1",
+  "logout_uri": "http://localhost:5173/",
+  "redirect_uri": "http://localhost:5173/auth/callback",
+  "region": "ap-southeast-2",
+  "scopes": [
+    "openid",
+    "email",
+    "marstriage-api/jobs.access"
+  ],
+  "user_pool_id": "ap-southeast-2_CdWd2raN1",
+  "api_base_url": "https://m2aj6s12sb.execute-api.ap-southeast-2.amazonaws.com/web",
+  "frontend_origin": "http://localhost:5173",
+  "object_hosts": [
+    "marstriage-ai-dev-artifacts-0e67d967c3b278f14c6025972b.s3.ap-southeast-2.amazonaws.com",
+    "marstriage-ai-dev-artifacts-0e67d967c3b278f14c6025972b.s3.amazonaws.com"
+  ]
+}

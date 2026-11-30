@@ -1,0 +1,6 @@
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
+
+COPY --chown=appuser:appuser queue_worker.py /app/queue_worker.py
+
+ENTRYPOINT ["python", "/app/queue_worker.py"]
