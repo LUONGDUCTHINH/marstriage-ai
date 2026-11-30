@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>MarsTriage — Local Demo</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <p class="eyebrow">MARSTRIAGE AI · DEVELOPMENT</p>
+      <h1>Phân tích địa hình Sao Hỏa</h1>
+      <p>Upload ảnh, theo dõi xử lý và kiểm tra kết quả phân vùng.</p>
+    </div>
+    <div class="account">
+      <span id="identity">Chưa đăng nhập</span>
+      <button id="login">Đăng nhập</button>
+      <button id="logout" hidden>Đăng xuất</button>
+    </div>
+  </header>
+
+  <section class="panel">
+    <h2>1. Chọn ảnh</h2>
+    <p>PNG/JPEG vuông, tối đa 10 MiB và 4096 × 4096 pixel.</p>
+    <label for="file">Ảnh địa hình</label>
+    <input id="file" type="file" accept="image/png,image/jpeg">
+    <button id="upload" disabled>Upload và xử lý</button>
+  </section>
+
+  <section class="panel">
+    <h2>2. Theo dõi job</h2>
+    <label for="job">Job ID</label>
+    <div class="row">
+      <input id="job" placeholder="Job ID gồm 32 ký tự" autocomplete="off">
+      <button id="resume" disabled>Xem / tiếp tục theo dõi</button>
+      <button id="stop" disabled>Dừng theo dõi</button>
+    </div>
+    <p class="hint">Dừng theo dõi chỉ dừng trình duyệt; job trên AWS vẫn chạy.</p>
+    <pre id="status" role="status" aria-live="polite">Đăng nhập để bắt đầu.</pre>
+  </section>
+
+  <section class="panel">
+    <h2>3. Kết quả</h2>
+    <p class="hint">
+      Heatmap entropy biểu thị độ phân tán dự đoán,
+      chưa phải xác suất mô hình dự đoán sai đã được hiệu chỉnh.
+    </p>
+    <div id="images" class="images"></div>
+    <div id="downloads" class="downloads"></div>
+  </section>
+</main>
+</body>
+</html>

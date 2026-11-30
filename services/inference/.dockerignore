@@ -1,0 +1,7 @@
+*
+!Dockerfile
+!Dockerfile.aws
+!requirements.txt
+!predict.py
+!aws_job.py
+!deployment.json

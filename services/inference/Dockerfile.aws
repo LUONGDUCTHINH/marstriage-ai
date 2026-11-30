@@ -1,0 +1,12 @@
+FROM marstriage-inference:segformer-b0-v1
+
+USER root
+
+RUN python -m pip install --no-cache-dir boto3==1.44.6 \
+    && python -m pip check
+
+COPY --chown=appuser:appuser aws_job.py deployment.json /app/
+
+USER appuser
+
+ENTRYPOINT ["python", "/app/aws_job.py"]
