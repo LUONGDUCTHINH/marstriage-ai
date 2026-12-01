@@ -1,25 +1,21 @@
-EXPECTED_ISSUER = 'https://cognito-idp.ap-southeast-2.amazonaws.com/ap-southeast-2_CdWd2raN1'
-EXPECTED_CLIENT_ID = '17r2keug8olnq2mf25qs5ktvcm'
+EXPECTED_ISSUER = (
+    "https://cognito-idp.ap-southeast-2.amazonaws.com/ap-southeast-2_CdWd2raN1"
+)
+EXPECTED_CLIENT_ID = "17r2keug8olnq2mf25qs5ktvcm"
 REQUIRED_SCOPE = "marstriage-api/jobs.access"
 
 WEB_ROUTES = {
     "POST /web/jobs": "POST /jobs",
     "GET /web/jobs/{job_id}": "GET /jobs/{job_id}",
-    "POST /web/jobs/{job_id}/complete-upload":
-        "POST /jobs/{job_id}/complete-upload",
-    "GET /web/jobs/{job_id}/results":
-        "GET /jobs/{job_id}/results",
+    "POST /web/jobs/{job_id}/complete-upload": "POST /jobs/{job_id}/complete-upload",
+    "GET /web/jobs/{job_id}/results": "GET /jobs/{job_id}/results",
 }
 
 
 def get_web_owner(event, error):
     # API Gateway validates the JWT signature and time claims.
     # Read only the authorizer context supplied by API Gateway.
-    authorizer = (
-        event.get("requestContext", {})
-        .get("authorizer", {})
-        .get("jwt", {})
-    )
+    authorizer = event.get("requestContext", {}).get("authorizer", {}).get("jwt", {})
     claims = authorizer.get("claims", {})
 
     if not isinstance(claims, dict):
