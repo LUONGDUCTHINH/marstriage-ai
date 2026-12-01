@@ -3,7 +3,7 @@ import logging
 import os
 import time
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import boto3
 from boto3.dynamodb.conditions import Attr
@@ -13,14 +13,14 @@ from botocore.exceptions import ClientError
 LOG = logging.getLogger(__name__)
 LOG.setLevel(logging.INFO)
 
+
 def conditional_failure(error):
-    return (
-        error.response["Error"]["Code"]
-        == "ConditionalCheckFailedException"
-    )
+    return error.response["Error"]["Code"] == "ConditionalCheckFailedException"
+
 
 def timestamp():
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
+
 
 class Dispatcher:
     def __init__(self, jobs, control, sqs, ecs, config):
@@ -47,7 +47,9 @@ class Dispatcher:
                     "attribute_not_exists(lock_until) OR lock_until < :n"
                 ),
                 ExpressionAttributeValues={
-                    ":o": self.owner, ":u": now + 120, ":n": now,
+                    ":o": self.owner,
+                    ":u": now + 120,
+                    ":n": now,
                 },
             )
             return True
@@ -62,7 +64,8 @@ class Dispatcher:
             UpdateExpression=expression,
             ConditionExpression="lock_owner=:owner",
             ExpressionAttributeValues={
-                ":owner": self.owner, **(values or {}),
+                ":owner": self.owner,
+                **(values or {}),
             },
         )
 
@@ -76,17 +79,17 @@ class Dispatcher:
     def publish(self, job_id):
         self.sqs.send_message(
             QueueUrl=self.config["queue_url"],
-            MessageBody=json.dumps({
-                "schema_version": 1,
-                "job_id": job_id,
-            }),
+            MessageBody=json.dumps(
+                {
+                    "schema_version": 1,
+                    "job_id": job_id,
+                }
+            ),
         )
         try:
             self.jobs.update_item(
                 Key={"job_id": job_id},
-                UpdateExpression=(
-                    "SET #s=:queued, queued_at=:t, updated_at=:t"
-                ),
+                UpdateExpression=("SET #s=:queued, queued_at=:t, updated_at=:t"),
                 ConditionExpression="#s=:uploaded",
                 ExpressionAttributeNames={"#s": "status"},
                 ExpressionAttributeValues={
@@ -171,9 +174,7 @@ class Dispatcher:
                     )
                 return "ACTIVE"
 
-            self.mutate(
-                "REMOVE active_task, launch_token, launch_at, launch_request"
-            )
+            self.mutate("REMOVE active_task, launch_token, launch_at, launch_request")
             state = self.state()
 
         if state.get("launch_token"):
@@ -218,12 +219,9 @@ class Dispatcher:
         if not tasks:
             if response.get("failures"):
                 # ECS explicitly reported no task was started.
-                self.mutate(
-                    "REMOVE launch_token, launch_at, launch_request"
-                )
+                self.mutate("REMOVE launch_token, launch_at, launch_request")
             raise RuntimeError(
-                "ECS did not return a task: "
-                + json.dumps(response.get("failures", []))
+                "ECS did not return a task: " + json.dumps(response.get("failures", []))
             )
 
         arn = tasks[0]["taskArn"]
@@ -244,6 +242,7 @@ class Dispatcher:
             return {"state": result, "messages_sent": sent}
         finally:
             self.unlock()
+
 
 def handler(event, context):
     config = json.loads(os.environ["DISPATCH_CONFIG"])

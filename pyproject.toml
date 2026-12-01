@@ -58,3 +58,6 @@ select = ["E4", "E7", "E9", "F", "I", "UP", "B"]
 "notebooks/04_evaluate_baseline.ipynb" = ["F811"]
 "notebooks/05_train_segformer_b0.ipynb" = ["F811"]
 "notebooks/09_prepare_pr.ipynb" = ["F811"]
+
+# Full-run cell intentionally replaces the smoke-run image decoder.
+"notebooks/10_train_deeplabv3plus.ipynb" = ["F811"]
