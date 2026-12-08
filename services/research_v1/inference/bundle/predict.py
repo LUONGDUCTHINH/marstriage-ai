@@ -112,9 +112,16 @@ class Predictor:
         self.bundle = Path(bundle)
         self.config = read_json(self.bundle / "pipeline.json")
         for pkg, expected in self.config["runtime_versions"].items():
-            if version(pkg) != expected:
+            actual = version(pkg)
+            allowed = {expected}
+
+            # Official Linux CPU wheels include a local version suffix.
+            if pkg in {"torch", "torchvision"}:
+                allowed.add(f"{expected}+cpu")
+
+            if actual not in allowed:
                 raise RuntimeError(
-                    f"Runtime version mismatch: {pkg} {version(pkg)} != {expected}"
+                    f"Runtime version mismatch: {pkg} {actual} not in {sorted(allowed)}"
                 )
         for name, digest in self.config["model_files_sha256"].items():
             if sha256(self.bundle / "model" / name) != digest:
