@@ -1,16 +1,15 @@
-
 import base64
 import json
 import logging
 import os
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
 
 import boto3
-from web_identity import WEB_ROUTES, get_web_owner
 from botocore.config import Config
 from botocore.exceptions import ClientError
+from web_identity import WEB_ROUTES, get_web_owner
 
 LOGGER = logging.getLogger()
 LOGGER.setLevel(logging.INFO)
@@ -50,7 +49,7 @@ def response(status, body):
 
 
 def now():
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def owner_from_event(event):
@@ -75,7 +74,7 @@ def parse_body(event):
             raw = base64.b64decode(raw).decode("utf-8")
         body = json.loads(raw)
     except (ValueError, UnicodeError):
-        raise ApiError(400, "Invalid JSON")
+        raise ApiError(400, "Invalid JSON") from None
 
     if not isinstance(body, dict):
         raise ApiError(400, "JSON body must be an object")
@@ -136,7 +135,9 @@ def create_job(event, owner):
         existing = load_job(job_id, owner)
         for field in ("content_type", "size_bytes", "sha256"):
             if existing[field] != item[field]:
-                raise ApiError(409, "request_id already used for a different upload")
+                raise ApiError(
+                    409, "request_id already used for a different upload"
+                ) from error
         item = existing
 
     if item["status"] != "UPLOAD_PENDING":
@@ -157,33 +158,39 @@ def create_job(event, owner):
         HttpMethod="PUT",
     )
 
-    return response(200, {
-        "job_id": job_id,
-        "status": item["status"],
-        "upload": {
-            "url": url,
-            "method": "PUT",
-            "expires_in_seconds": 600,
-            "headers": {
-                "Content-Type": item["content_type"],
-                "Content-Length": str(item["size_bytes"]),
-                "x-amz-checksum-sha256": item["checksum_sha256"],
-                "x-amz-server-side-encryption": "AES256",
-                "If-None-Match": "*",
+    return response(
+        200,
+        {
+            "job_id": job_id,
+            "status": item["status"],
+            "upload": {
+                "url": url,
+                "method": "PUT",
+                "expires_in_seconds": 600,
+                "headers": {
+                    "Content-Type": item["content_type"],
+                    "Content-Length": str(item["size_bytes"]),
+                    "x-amz-checksum-sha256": item["checksum_sha256"],
+                    "x-amz-server-side-encryption": "AES256",
+                    "If-None-Match": "*",
+                },
             },
         },
-    })
+    )
 
 
 def complete_upload(job_id, owner):
     item = load_job(job_id, owner)
 
     if item["status"] != "UPLOAD_PENDING":
-        return response(200, {
-            "job_id": job_id,
-            "status": item["status"],
-            "input_version_id": item.get("input_version_id"),
-        })
+        return response(
+            200,
+            {
+                "job_id": job_id,
+                "status": item["status"],
+                "input_version_id": item.get("input_version_id"),
+            },
+        )
 
     try:
         head = S3.head_object(
@@ -193,7 +200,7 @@ def complete_upload(job_id, owner):
         )
     except ClientError as error:
         if error.response["Error"]["Code"] in ("404", "NoSuchKey", "NotFound"):
-            raise ApiError(409, "Upload has not completed")
+            raise ApiError(409, "Upload has not completed") from error
         raise
 
     if (
@@ -225,17 +232,23 @@ def complete_upload(job_id, owner):
         if error.response["Error"]["Code"] != "ConditionalCheckFailedException":
             raise
         latest = load_job(job_id, owner)
-        return response(200, {
-            "job_id": job_id,
-            "status": latest["status"],
-            "input_version_id": latest.get("input_version_id"),
-        })
+        return response(
+            200,
+            {
+                "job_id": job_id,
+                "status": latest["status"],
+                "input_version_id": latest.get("input_version_id"),
+            },
+        )
 
-    return response(200, {
-        "job_id": job_id,
-        "status": "UPLOADED",
-        "input_version_id": version_id,
-    })
+    return response(
+        200,
+        {
+            "job_id": job_id,
+            "status": "UPLOADED",
+            "input_version_id": version_id,
+        },
+    )
 
 
 def handler(event, context):
@@ -252,16 +265,18 @@ def handler(event, context):
         if route == "GET /jobs/{job_id}/results":
             from job_results import get_results
 
-            return get_results(
-                job_id, owner, load_job, S3, BUCKET, response, ApiError
-            )
+            return get_results(job_id, owner, load_job, S3, BUCKET, response, ApiError)
 
         if route == "GET /jobs/{job_id}":
             item = load_job(job_id, owner)
-            return response(200, {
-                key: value for key, value in item.items()
-                if key not in ("owner", "checksum_sha256")
-            })
+            return response(
+                200,
+                {
+                    key: value
+                    for key, value in item.items()
+                    if key not in ("owner", "checksum_sha256")
+                },
+            )
 
         return response(404, {"message": "Route not found"})
     except ApiError as error:

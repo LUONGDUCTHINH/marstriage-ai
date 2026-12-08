@@ -8,7 +8,7 @@ import sys
 import tempfile
 import time
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import boto3
@@ -21,8 +21,10 @@ LEASE_SECONDS = 900
 INFERENCE_TIMEOUT = 600
 MAX_ATTEMPTS = 3
 
+
 def utc_now():
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
+
 
 def parse_message(body):
     data = json.loads(body)
@@ -31,11 +33,10 @@ def parse_message(body):
     if data.get("schema_version") != 1:
         raise ValueError("Unsupported message schema")
     job_id = data.get("job_id")
-    if not isinstance(job_id, str) or not re.fullmatch(
-        r"[0-9a-f]{32}", job_id
-    ):
+    if not isinstance(job_id, str) or not re.fullmatch(r"[0-9a-f]{32}", job_id):
         raise ValueError("Invalid job_id")
     return job_id
+
 
 def validate_input(item):
     job_id = item["job_id"]
@@ -54,11 +55,10 @@ def validate_input(item):
     if not isinstance(sha, str) or not re.fullmatch(r"[0-9a-f]{64}", sha):
         raise ValueError("Invalid input SHA-256")
 
+
 def conditional_failure(error):
-    return (
-        error.response["Error"]["Code"]
-        == "ConditionalCheckFailedException"
-    )
+    return error.response["Error"]["Code"] == "ConditionalCheckFailedException"
+
 
 def run_inference(item, execution_id, deployment):
     validate_input(item)
@@ -98,9 +98,7 @@ def run_inference(item, execution_id, deployment):
 
     if process.returncode != 0:
         LOGGER.error("Inference process output:\n%s", tail)
-        raise RuntimeError(
-            f"Inference subprocess exited with {process.returncode}"
-        )
+        raise RuntimeError(f"Inference subprocess exited with {process.returncode}")
 
     lines = tail.strip().splitlines()
     if not lines:
@@ -114,6 +112,7 @@ def run_inference(item, execution_id, deployment):
         raise RuntimeError("Unexpected inference completion record")
 
     return result_key
+
 
 class Worker:
     def __init__(self, table, sqs, queue_url, deployment, runner=run_inference):
@@ -156,8 +155,7 @@ class Worker:
                     "attempt_count = if_not_exists(attempt_count, :zero) + :one"
                 ),
                 ConditionExpression=(
-                    eligible
-                    + " AND (attribute_not_exists(attempt_count) "
+                    eligible + " AND (attribute_not_exists(attempt_count) "
                     "OR attempt_count < :maximum)"
                 ),
                 ExpressionAttributeNames=names,
@@ -185,9 +183,7 @@ class Worker:
                     "SET #s = :failed, updated_at = :updated, "
                     "last_error = :error REMOVE lease_token, lease_until"
                 ),
-                ConditionExpression=(
-                    eligible + " AND attempt_count >= :maximum"
-                ),
+                ConditionExpression=(eligible + " AND attempt_count >= :maximum"),
                 ExpressionAttributeNames=names,
                 ExpressionAttributeValues={
                     **values,
@@ -212,8 +208,7 @@ class Worker:
                 "REMOVE lease_token, lease_until, last_error"
             ),
             ConditionExpression=(
-                "#s = :running AND lease_token = :token "
-                "AND lease_until > :now"
+                "#s = :running AND lease_token = :token AND lease_until > :now"
             ),
             ExpressionAttributeNames={"#s": "status"},
             ExpressionAttributeValues={
@@ -230,9 +225,7 @@ class Worker:
 
     def record_failure(self, item, token, error):
         status = (
-            "FAILED"
-            if int(item["attempt_count"]) >= MAX_ATTEMPTS
-            else "RETRY_PENDING"
+            "FAILED" if int(item["attempt_count"]) >= MAX_ATTEMPTS else "RETRY_PENDING"
         )
         try:
             self.table.update_item(
@@ -243,8 +236,7 @@ class Worker:
                     "REMOVE lease_token, lease_until"
                 ),
                 ConditionExpression=(
-                    "#s = :running AND lease_token = :token "
-                    "AND lease_until > :now"
+                    "#s = :running AND lease_token = :token AND lease_until > :now"
                 ),
                 ExpressionAttributeNames={"#s": "status"},
                 ExpressionAttributeValues={
@@ -313,6 +305,7 @@ class Worker:
         self.acknowledge(receipt)
         LOGGER.info("Job succeeded: job_id=%s", job_id)
 
+
 def main():
     logging.basicConfig(
         level=logging.INFO,
@@ -329,9 +322,9 @@ def main():
         read_timeout=30,
     )
     sqs = boto3.client("sqs", region_name=region, config=config)
-    table = boto3.resource(
-        "dynamodb", region_name=region, config=config
-    ).Table(table_name)
+    table = boto3.resource("dynamodb", region_name=region, config=config).Table(
+        table_name
+    )
 
     worker = Worker(table, sqs, queue_url, deployment)
 
@@ -363,6 +356,7 @@ def main():
             handled += 1
 
     LOGGER.info("Batch finished: messages_received=%s", handled)
+
 
 if __name__ == "__main__":
     main()
