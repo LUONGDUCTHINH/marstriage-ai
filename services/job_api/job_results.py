@@ -11,6 +11,7 @@ FILE_TYPES = {
     "result.json": "application/json",
 }
 
+
 def get_results(job_id, owner, load_job, s3, bucket, respond, error):
     # Authorization must happen before any S3 operation.
     job = load_job(job_id, owner)
@@ -19,12 +20,9 @@ def get_results(job_id, owner, load_job, s3, bucket, respond, error):
         raise error(409, "Job results are not ready")
 
     key = job.get("result_key", "")
-    if (
-        job.get("result_bucket") != bucket
-        or not re.fullmatch(
-            rf"predictions/{re.escape(job_id)}-[0-9a-f]{{32}}/completed\.json",
-            key,
-        )
+    if job.get("result_bucket") != bucket or not re.fullmatch(
+        rf"predictions/{re.escape(job_id)}-[0-9a-f]{{32}}/completed\.json",
+        key,
     ):
         raise error(409, "Invalid result location")
 
@@ -41,7 +39,7 @@ def get_results(job_id, owner, load_job, s3, bucket, respond, error):
     try:
         marker = json.loads(raw)
     except (ValueError, UnicodeError):
-        raise error(409, "Invalid result manifest")
+        raise error(409, "Invalid result manifest") from None
 
     if not isinstance(marker, dict):
         raise error(409, "Invalid result manifest")
@@ -87,9 +85,7 @@ def get_results(job_id, owner, load_job, s3, bucket, respond, error):
     for name in sorted(records):
         record = records[name]
         content_type = FILE_TYPES[name]
-        disposition = (
-            "inline" if content_type == "image/png" else "attachment"
-        )
+        disposition = "inline" if content_type == "image/png" else "attachment"
 
         url = s3.generate_presigned_url(
             "get_object",
@@ -99,9 +95,7 @@ def get_results(job_id, owner, load_job, s3, bucket, respond, error):
                 "VersionId": record["version_id"],
                 "ResponseContentType": content_type,
                 "ResponseCacheControl": "no-store",
-                "ResponseContentDisposition": (
-                    f'{disposition}; filename="{name}"'
-                ),
+                "ResponseContentDisposition": (f'{disposition}; filename="{name}"'),
             },
             ExpiresIn=300,
             HttpMethod="GET",
@@ -114,10 +108,13 @@ def get_results(job_id, owner, load_job, s3, bucket, respond, error):
             "version_id": record["version_id"],
         }
 
-    return respond(200, {
-        "job_id": job_id,
-        "status": "SUCCEEDED",
-        "model_version": expected_model,
-        "url_ttl_seconds": 300,
-        "files": files,
-    })
+    return respond(
+        200,
+        {
+            "job_id": job_id,
+            "status": "SUCCEEDED",
+            "model_version": expected_model,
+            "url_ttl_seconds": 300,
+            "files": files,
+        },
+    )

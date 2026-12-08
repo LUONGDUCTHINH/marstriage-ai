@@ -1,0 +1,35 @@
+{
+  "model_version": "segformer-b0-e1-20261201",
+  "model_files_sha256": {
+    "model.safetensors": "fd8c0649b5ac221218245e2920170ce397a12ee365a44e5ff90285ddd1fe2e15",
+    "config.json": "ceabaa9fbda8e2fe8cf076364e00c60698611ba21895bb936b5262a3aaf745e9",
+    "preprocessing.json": "40b43bfbbdfa6588c3f0fa901c5b2cf8f60b890c050c3980fd18db8cf8f74ef1"
+  },
+  "temperature": 2.134896971053441,
+  "review_threshold": 0.5229944672944172,
+  "review_score_definition": "top 10% mean normalized entropy across entire output image",
+  "terrain_weights": [
+    0.25,
+    0.35,
+    0.65,
+    1.0
+  ],
+  "uncertainty_weight": 0.25,
+  "runtime_versions": {
+    "torch": "2.15.0",
+    "transformers": "5.23.0",
+    "numpy": "2.5.4",
+    "Pillow": "13.0.0",
+    "safetensors": "0.8.0",
+    "torchvision": "0.29.2"
+  },
+  "policy_sha256": "a9a8af3d4367d3e46322ac82433cf11b326334fa919b8d24b806e3181dd445c9",
+  "physical_risk_validated": false,
+  "source_evidence_sha256": {
+    "evaluation": "ded04bc915a66c77bbf8940e0202c7ab47b808d9f3535954a2257bc99883ea7f",
+    "calibration": "2f6f20a52a14ddc320141d6e025629a71b9e15fcf6468d91a380732e39c43ff6",
+    "review": "3f1c732398d619becac4fe1fcbc066c17e2d02ab9a7bb3e7f9f1e73ea9c79a40",
+    "failure": "702d38dc401a27dea7cfedd287350ff07895930288a486f3d56c408863907982",
+    "terrain": "77037bc27d33a821f715d7ad8544d05797bf17f2e1fcda27e78ca2b4bf9c1d7a"
+  }
+}
