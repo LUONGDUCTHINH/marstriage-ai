@@ -88,3 +88,72 @@ Before deployment:
 - Verify cloud security controls and IAM policies.
 
 Production readiness has not been established.
+
+---
+
+# RC6 Security Update — 2026-12-14
+
+## Security remediation
+
+- CVE-2026-136270
+- libc6: 2.41-12+deb13u5 -> 2.41-12+deb13u6
+- libc-bin: 2.41-12+deb13u5 -> 2.41-12+deb13u6
+- Remaining findings for this CVE: 0
+
+## RC6 validation
+
+- Linux ARM64 build: PASS
+- Python dependency parity: 48/48
+- Hardened inference: PASS
+- Output verification: 13/13
+- Exact RC5-RC6 output parity: 12/12
+- Model integrity: PASS
+- Runtime UID: 10001
+- Effective Linux capabilities: zero
+- No new privileges: verified
+- Peak inference process RSS: 476.14 MiB
+- Warm inference: 381.28 ms
+- Total execution: 11.491 seconds
+- CycloneDX and SPDX SBOM generation: PASS
+
+Performance values are single-run measurements.
+Output parity applies to one synthetic test fixture.
+
+## Vulnerability summary
+
+| Severity | RC6 |
+|---|---:|
+| Critical | 0 |
+| High | 48 |
+| Medium | 65 |
+| Low | 96 |
+| Unknown | 16 |
+| Total | 225 |
+
+## Residual risk assessment
+
+- 47 HIGH findings without a fixed version in the scan.
+- One suspected false positive: CVE-2025-47273.
+- Installed setuptools: 84.2.1.
+- Embedded pip metadata references setuptools 70.3.0.
+- No package_index.py files found in site-packages.
+- Original scanner findings retained without suppression.
+
+UNKNOWN findings:
+- glibc: 6 findings across 3 CVEs.
+- liblzma5: 3 findings.
+- libseccomp2: 7 findings.
+
+These findings require continued monitoring and
+workload-specific applicability assessment.
+
+## Release decision
+
+Local technical validation: PASSED.
+Residual risk approval: PENDING.
+Private ECR deployment: PENDING.
+Cloud worker activation: NOT AUTHORIZED.
+Production readiness: NOT ESTABLISHED.
+
+No model weights, training configuration, calibration
+parameters or Python dependency versions were changed.
