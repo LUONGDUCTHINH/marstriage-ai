@@ -111,7 +111,18 @@ def run_inference(item, execution_id, deployment):
     if result.get("status") != "SUCCEEDED" or result.get("result") != expected:
         raise RuntimeError("Unexpected inference completion record")
 
-    return result_key
+    version = result.get("result_version_id")
+    sha256 = result.get("result_sha256")
+
+    if (
+        not isinstance(version, str)
+        or version in ("", "null")
+        or not isinstance(sha256, str)
+        or not re.fullmatch(r"[0-9a-f]{64}", sha256)
+    ):
+        raise RuntimeError("Missing or invalid pinned completion reference")
+
+    return result_key, version, sha256
 
 
 class Worker:
@@ -198,12 +209,27 @@ class Worker:
                 raise
         return None
 
-    def finish(self, item, token, result_key):
+    def finish(self, item, token, completion):
+        result_key, version, sha256 = completion
+
+        expected_key = f"predictions/{item['job_id']}-{token}/completed.json"
+
+        if (
+            result_key != expected_key
+            or not isinstance(version, str)
+            or version in ("", "null")
+            or not isinstance(sha256, str)
+            or not re.fullmatch(r"[0-9a-f]{64}", sha256)
+        ):
+            raise RuntimeError("Invalid completion reference")
+
         self.table.update_item(
             Key={"job_id": item["job_id"]},
             UpdateExpression=(
                 "SET #s = :done, result_bucket = :bucket, "
                 "result_key = :key, model_version = :model, "
+                "result_version_id = :version, "
+                "result_sha256 = :sha256, "
                 "updated_at = :updated "
                 "REMOVE lease_token, lease_until, last_error"
             ),
@@ -218,6 +244,8 @@ class Worker:
                 ":now": int(time.time()),
                 ":bucket": self.deployment["model_bucket"],
                 ":key": result_key,
+                ":version": version,
+                ":sha256": sha256,
                 ":model": self.deployment["model_version"],
                 ":updated": utc_now(),
             },
@@ -289,8 +317,8 @@ class Worker:
         # Unique S3 prefix for each attempt avoids overwriting partial results.
         execution_id = f"{job_id}-{token}"
         try:
-            result_key = self.runner(item, execution_id, self.deployment)
-            self.finish(item, token, result_key)
+            completion = self.runner(item, execution_id, self.deployment)
+            self.finish(item, token, completion)
         except Exception as error:
             LOGGER.exception("Job attempt failed: job_id=%s", job_id)
             self.record_failure(item, token, error)

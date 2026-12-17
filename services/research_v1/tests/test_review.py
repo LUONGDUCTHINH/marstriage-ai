@@ -86,13 +86,16 @@ def run_tests(marker_template, result_template):
             rec.update(version_id="v1", sha256=digest(data), size_bytes=len(data))
             s3.put_object(Bucket=bucket, Key=rec["key"], Body=data)
         key = f"predictions/{execution}/completed.json"
-        s3.put_object(Bucket=bucket, Key=key, Body=json.dumps(marker).encode())
+        marker_bytes = json.dumps(marker).encode()
+        s3.put_object(Bucket=bucket, Key=key, Body=marker_bytes)
         jobs[job_id] = {
             "job_id": job_id,
             "owner": "owner-a",
             "status": "SUCCEEDED",
             "model_version": MODEL_VERSION,
             "result_key": key,
+            "result_version_id": "v1",
+            "result_sha256": digest(marker_bytes),
             "result_bucket": bucket,
             "input_key": marker["input_key"],
             "input_version_id": marker["input_version_id"],

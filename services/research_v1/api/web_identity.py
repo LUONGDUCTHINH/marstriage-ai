@@ -1,7 +1,7 @@
-EXPECTED_ISSUER = (
-    "https://cognito-idp.ap-southeast-2.amazonaws.com/ap-southeast-2_CdWd2raN1"
-)
-EXPECTED_CLIENT_ID = "17r2keug8olnq2mf25qs5ktvcm"
+import os
+
+EXPECTED_ISSUER = os.environ.get("COGNITO_ISSUER", "")
+EXPECTED_CLIENT_ID = os.environ.get("COGNITO_CLIENT_ID", "")
 REQUIRED_SCOPE = "marstriage-api/jobs.access"
 
 WEB_ROUTES = {
@@ -13,6 +13,9 @@ WEB_ROUTES = {
 
 
 def get_web_owner(event, error):
+    if not EXPECTED_ISSUER or not EXPECTED_CLIENT_ID:
+        raise error(503, "Identity provider is not configured")
+
     # API Gateway validates the JWT signature and time claims.
     # Read only the authorizer context supplied by API Gateway.
     authorizer = event.get("requestContext", {}).get("authorizer", {}).get("jwt", {})

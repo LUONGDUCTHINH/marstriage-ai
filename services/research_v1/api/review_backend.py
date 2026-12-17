@@ -8,6 +8,7 @@ import re
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
+from manifest_ref import read_pinned_manifest
 from PIL import Image
 
 MODEL_VERSION = "segformer-b0-e1-20261201"
@@ -113,7 +114,7 @@ def source_snapshot(principal, job_id, load_job, s3, bucket):
         409,
         "Invalid result location",
     )
-    raw = read_bounded(s3, bucket, key)
+    raw = read_pinned_manifest(s3, bucket, key, job, ReviewError)
     marker = parse_json(raw)
     execution = key.split("/")[1]
     require(
@@ -196,6 +197,7 @@ def source_snapshot(principal, job_id, load_job, s3, bucket):
         "model_sha256": MODEL_SHA,
         "policy_sha256": POLICY_SHA,
         "marker_key": key,
+        "marker_version_id": job["result_version_id"],
         "marker_sha256": digest(raw),
         "input_sha256": job["sha256"],
         "outputs": refs,
