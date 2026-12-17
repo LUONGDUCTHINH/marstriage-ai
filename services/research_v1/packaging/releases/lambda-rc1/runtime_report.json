@@ -1,0 +1,58 @@
+{
+  "source_commit": "4f06b734bc0b29808b6a5618d7959ad3ab45f741",
+  "candidate": "lambda-rc1",
+  "passed": 21,
+  "expected": 21,
+  "modes": {
+    "api-unconfigured": {
+      "mode": "api-unconfigured",
+      "architecture": "aarch64",
+      "python": "3.13.18",
+      "passed": 1,
+      "checks": [
+        "identity_unconfigured_fail_closed"
+      ],
+      "status": "PASS"
+    },
+    "api": {
+      "mode": "api",
+      "architecture": "aarch64",
+      "python": "3.13.18",
+      "passed": 16,
+      "checks": [
+        "api_entrypoint_import",
+        "legacy_route_blocked",
+        "missing_authorizer_blocked",
+        "wrong_client_blocked",
+        "missing_scope_blocked",
+        "job_create_and_signed_upload",
+        "job_read_and_owner_redaction",
+        "cross_owner_job_access_blocked",
+        "upload_completion_version_persistence",
+        "pinned_manifest_and_13_signed_links",
+        "cross_owner_results_blocked_before_s3",
+        "unsupported_model_blocked_before_s3",
+        "reviewer_entitlement_enforced",
+        "review_queue_owner_scoped_query",
+        "png_mask_validation",
+        "non_png_rejected_before_decoder"
+      ],
+      "status": "PASS"
+    },
+    "dispatcher": {
+      "mode": "dispatcher",
+      "architecture": "aarch64",
+      "python": "3.13.18",
+      "passed": 4,
+      "checks": [
+        "dispatcher_entrypoint_import",
+        "dispatcher_disabled_without_sdk_calls",
+        "foreign_config_rejected_before_sdk",
+        "dispatcher_dry_run_read_only"
+      ],
+      "status": "PASS"
+    }
+  },
+  "aws_operations": "simulated",
+  "cloud_deployment_approved": false
+}

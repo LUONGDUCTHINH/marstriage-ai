@@ -1,0 +1,23 @@
+{
+  "candidate": "lambda-rc1",
+  "baseline_commit": "c4dd4def8e7447aeb2ccfd2c5d2b6fe990bbf4b4",
+  "source_commit": "4f06b734bc0b29808b6a5618d7959ad3ab45f741",
+  "components": {
+    "api": {
+      "files": 2423,
+      "changed_files": [
+        "job_results.py",
+        "review_backend.py"
+      ],
+      "unchanged_files": 2421,
+      "uncompressed_bytes": 45780153
+    },
+    "dispatcher": {
+      "files": 2273,
+      "changed_files": [],
+      "unchanged_files": 2273,
+      "uncompressed_bytes": 24175061
+    }
+  },
+  "deployment_approved": false
+}
