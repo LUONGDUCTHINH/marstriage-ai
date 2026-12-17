@@ -1,6 +1,8 @@
 import json
 import re
 
+from manifest_ref import read_pinned_manifest
+
 FILE_TYPES = {
     "input_resized.png": "image/png",
     "mask_ids.png": "image/png",
@@ -26,12 +28,14 @@ def get_results(job_id, owner, load_job, s3, bucket, respond, error):
     ):
         raise error(409, "Invalid result location")
 
-    obj = s3.get_object(Bucket=bucket, Key=key)
-    try:
-        # The completion marker should be small.
-        raw = obj["Body"].read(65537)
-    finally:
-        obj["Body"].close()
+    if job.get("model_version") == E1_VERSION:
+        raw = read_pinned_manifest(s3, bucket, key, job, error)
+    else:
+        obj = s3.get_object(Bucket=bucket, Key=key)
+        try:
+            raw = obj["Body"].read(65537)
+        finally:
+            obj["Body"].close()
 
     if len(raw) > 65536:
         raise error(409, "Result manifest is too large")

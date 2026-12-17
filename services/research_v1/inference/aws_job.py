@@ -219,21 +219,25 @@ def run_job(s3, config, env, bundle, runner=None):
             "input_sha256": input_sha,
             "outputs": outputs,
         }
+        marker_bytes = json.dumps(marker).encode()
         response = s3.put_object(
             Bucket=bucket,
             Key=f"{prefix}/completed.json",
-            Body=json.dumps(marker).encode(),
+            Body=marker_bytes,
             ContentType="application/json",
             ServerSideEncryption="AES256",
             IfNoneMatch="*",
         )
+        marker_version = response.get("VersionId")
         check(
-            response.get("VersionId") not in {None, "", "null"},
+            isinstance(marker_version, str) and marker_version not in {"", "null"},
             "Completion marker not versioned",
         )
         return {
             "status": "SUCCEEDED",
             "result": f"s3://{bucket}/{prefix}/completed.json",
+            "result_version_id": marker_version,
+            "result_sha256": hashlib.sha256(marker_bytes).hexdigest(),
         }
 
 

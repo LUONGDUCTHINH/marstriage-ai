@@ -5,8 +5,9 @@ import os
 
 import boto3
 import handler as legacy
+from entrypoint_guard import create_guarded_handler
 from review_backend import ReviewService, S3Masks
-from review_http import create_handler
+from review_http import ROUTES, create_handler
 from review_queue import IndexedDynamoStore
 from web_identity import get_web_owner
 
@@ -20,10 +21,16 @@ store = IndexedDynamoStore(boto3.client("dynamodb"), os.environ["REVIEW_TABLE_NA
 service = ReviewService(
     store, S3Masks(legacy.S3, legacy.BUCKET), legacy.load_job, legacy.S3, legacy.BUCKET
 )
-handler = create_handler(
+_application_handler = create_handler(
     service,
     get_web_owner,
     frozenset(allowed).__contains__,
     store.list_states,
     legacy.handler,
+)
+
+
+handler = create_guarded_handler(
+    _application_handler,
+    ROUTES,
 )
