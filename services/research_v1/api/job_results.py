@@ -28,14 +28,10 @@ def get_results(job_id, owner, load_job, s3, bucket, respond, error):
     ):
         raise error(409, "Invalid result location")
 
-    if job.get("model_version") == E1_VERSION:
-        raw = read_pinned_manifest(s3, bucket, key, job, error)
-    else:
-        obj = s3.get_object(Bucket=bucket, Key=key)
-        try:
-            raw = obj["Body"].read(65537)
-        finally:
-            obj["Body"].close()
+    if job.get("model_version") != E1_VERSION:
+        raise error(409, "Unsupported E1 model version")
+
+    raw = read_pinned_manifest(s3, bucket, key, job, error)
 
     if len(raw) > 65536:
         raise error(409, "Result manifest is too large")
@@ -62,7 +58,7 @@ def get_results(job_id, owner, load_job, s3, bucket, respond, error):
         raise error(409, "Result manifest does not match this job")
 
     records = marker.get("outputs")
-    allowed_types = E1_FILE_TYPES if expected_model == E1_VERSION else FILE_TYPES
+    allowed_types = E1_FILE_TYPES
     if not isinstance(records, dict) or set(records) != set(allowed_types):
         raise error(409, "Unexpected result files")
 
