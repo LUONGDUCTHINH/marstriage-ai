@@ -212,8 +212,14 @@ def validate_mask(data, status=400):
         status,
         "Invalid mask size",
     )
+    require(
+        data.startswith(b"\x89PNG\r\n\x1a\n"),
+        status,
+        "Invalid PNG signature",
+    )
+
     try:
-        with Image.open(io.BytesIO(data)) as im:
+        with Image.open(io.BytesIO(data), formats=["PNG"]) as im:
             require(
                 im.format == "PNG"
                 and im.mode == "L"

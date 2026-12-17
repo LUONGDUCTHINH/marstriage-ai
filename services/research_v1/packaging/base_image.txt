@@ -1,0 +1,1 @@
+public.ecr.aws/lambda/python@sha256:c7be022ec2f81332c7e777616d3d39d9808723d31fb1f715f0dec8f2ab6af804
