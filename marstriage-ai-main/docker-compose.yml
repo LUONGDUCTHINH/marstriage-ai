@@ -1,0 +1,10 @@
+services:
+  dashboard:
+    build: .
+    container_name: marstriage-dashboard
+    ports:
+      - "8501:8501"
+    environment:
+      - API_BASE_URL=http://host.docker.internal:8000/api/v1
+    volumes:
+      - ./frontend:/app/frontend

@@ -85,3 +85,18 @@ jobs:
           python -m pip install -e ".[dev]"
       - name: Run unit tests
         run: python -m pytest tests/unit
+  docker-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: [quality, unit-tests]
+    steps:
+      - name: Check out source
+        uses: actions/checkout@d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Build Docker image with Commit SHA tag
+        run: |
+          SHORT_SHA=${GITHUB_SHA::7}
+          echo "Building image tag: $SHORT_SHA"
+          docker build -f frontend/dashboard/Dockerfile -t marstriage-ai-dashboard:$SHORT_SHA -t marstriage-ai-dashboard:latest .
