@@ -61,7 +61,7 @@ Library callers may set `HF_HOME` before importing Hugging Face libraries to
 relocate their Hub metadata/download cache.
 
 ```python
-from marstriage_ai.data.ai4mars import load_ai4mars
+from marstriage_ai.data import load_ai4mars
 
 ds = load_ai4mars()
 train = ds["train"]
@@ -70,6 +70,17 @@ train = ds["train"]
 stream = load_ai4mars("train", streaming=True)
 example = next(iter(stream))
 ```
+
+The public `marstriage_ai.data` namespace exports `load_ai4mars`, `DATASET_ID`,
+`DATASET_REVISION`, `SPLITS` and `DEFAULT_CACHE_DIR` from the existing loader.
+The original `marstriage_ai.data.ai4mars` import and command still work. Reading
+the constants requires no Hugging Face dependency or network connection.
+
+`CLASS_NAMES` is ordered by label ID as `soil`, `bedrock`, `sand`, `big_rock`.
+`IGNORE_INDEX` is 255. The [evaluation package](../evaluation/README.md)
+uses the same labels and expects a prepared image and mask manifest with
+separate validation groups. The download manifest records the source inventory
+only and cannot serve as an evaluation split.
 
 After a complete download, cached loading can be requested without Hub access:
 
