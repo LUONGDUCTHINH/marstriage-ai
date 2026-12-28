@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="vi"><head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SCRIPT_HASH'; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MARSTRIAGE AI · Phân tích địa hình</title>
+<style>STYLE_HERE</style></head>
+<body>
+<header><div class="wrap row">
+<div class="brand"><svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true"><defs><clipPath id="disc"><circle cx="20" cy="20" r="18"/></clipPath></defs><g clip-path="url(#disc)" fill="#ff8254"><circle cx="20" cy="20" r="18"/><path d="M0 18Q13 22 23 13T43 10M0 25Q15 29 25 20T43 17M0 32Q17 36 27 27T43 24" stroke="#111417" stroke-width="3" fill="none"/></g></svg>MARSTRIAGE<span>AI</span></div>
+<div class="system"><i></i>Ngoại tuyến <b>HOLD</b></div></div></header>
+<main class="wrap">
+<div class="row intro"><div><small>E1 &nbsp; / &nbsp; DỮ LIỆU MÔ PHỎNG</small><h1>Phân tích địa hình</h1></div>
+<label class="scenario">Kịch bản <select id="scenario" disabled>
+<option value="success">Kết quả hợp lệ</option><option value="pending">Đang xử lý</option><option value="denied">Không có quyền</option><option value="bad_manifest">Manifest bị lỗi</option><option value="missing">Thiếu tệp</option><option value="extra">Thừa tệp</option><option value="substituted">Tráo tệp</option><option value="wrong_version">Sai phiên bản</option><option value="corrupt">Sai mã SHA-256</option><option value="unsafe_url">URL không hợp lệ</option>
+</select></label></div>
+<!--LOCAL_INPUT-->
+<div id="notice" role="status">Đang xác minh bộ mẫu…</div>
+REVIEW_HERE
+<div id="workspace" hidden>
+<section class="viewer">
+<div class="row heading"><h2>Bản đồ lớp phủ</h2><span id="check">✓ 13/13 tệp</span></div>
+<div id="layers" role="group" aria-label="Lớp phủ"></div>
+<div class="well">
+<div class="square">
+<canvas width="256" height="256" id="map" tabindex="0" role="img" aria-label="Địa hình mô phỏng. Dùng phím mũi tên để chọn điểm ảnh."></canvas>
+<span id="pin"></span>
+<div id="line"><span>‹ ›</span></div>
+<input type="range" id="split" min="0" max="100" value="38" aria-label="Vị trí đường so sánh">
+<span id="leftTag">Ảnh gốc</span><span id="rightTag"></span>
+</div>
+</div>
+<div class="row controls"><label><input type="checkbox" id="compare" checked> So sánh</label><label class="alpha">Độ phủ <input id="opacity" type="range" min="0" max="100" value="95"><output id="percent" for="opacity"></output></label>
+<button id="reset" title="Đặt lại chế độ xem">↺ Đặt lại</button></div>
+<div id="scale"><span>0 · Thấp</span><div></div><span>1 · Cao</span></div>
+<p id="description"></p>
+</section>
+<aside>
+<section class="review"><small>ƯU TIÊN ĐÁNH GIÁ</small><h2 id="flag"></h2>
+<div class="row"><span>Điểm bất định</span><strong id="score"></strong></div>
+<div class="track"><div id="fill"></div><i id="threshold"></i></div>
+<p id="reason"></p></section>
+<section><h2>Thành phần địa hình</h2><div id="stack"></div><div id="classes"></div></section>
+<section id="probe"><div class="row"><h2>Điểm ảnh</h2><code id="coords"></code></div>
+<div id="pixel"></div><p>Chạm vào bản đồ hoặc dùng phím mũi tên để chọn điểm. Kéo tay nắm để so sánh.</p></section>
+</aside>
+</div>
+<footer>Mẫu tổng hợp 256 × 256 · Không chạy mô hình. Các chỉ số chỉ để minh họa, không xác nhận an toàn di chuyển.</footer>
+</main><script type="application/json" id="data">DATA_HERE</script><script>JS_HERE</script></body></html>

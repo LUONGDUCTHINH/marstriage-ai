@@ -2,11 +2,24 @@
 
 **Martian terrain segmentation, uncertainty estimation and human-in-the-loop review**
 
-Research release: `marstriage-research-v1-rc1` · Local release candidate · AWS staging and frontend integration pending
+**Research candidate · Local CPU inference and human review available · AWS runtime HOLD**
 
-MARSTRIAGE-AI combines semantic segmentation of Martian rover imagery with uncertainty-based triage and an auditable human review workflow. It investigates whether a compact vision model and confidence-aware review policy can support terrain interpretation under limited computational resources.
+A rover image can contain thousands of uncertain pixels. MARSTRIAGE-AI groups those pixels into four terrain classes and gives each image a review score. A reviewer can inspect the prediction, correct a region and export the original mask, the correction and a record linking them to the input.
 
-This is a research prototype, not an autonomous navigation, traversability, or physical safety system.
+[Portfolio case study](docs/portfolio/README.md) · [Demo script](docs/portfolio/DEMO.md) · [Local CPU viewer](frontend/e1-offline/local/README.md) · [Model card](services/research_v1/inference/bundle/MODEL_CARD.md)
+
+## Run the offline demo
+
+- **Portable demo** — Extract the prepared offline kit and open `index.html`. Its synthetic example supports inspection, editing, review and export without Python, model weights or a network connection.
+- **Real inference on the prepared Mac** — Open [Start-E1.command](frontend/e1-offline/Start-E1.command) in Finder or use the command below from the project root. This requires the existing Python environment and the private model bundle. A fresh clone contains source and documentation only.
+
+```sh
+.venv/bin/python -I -B frontend/e1-offline/local/server.py
+```
+
+Open the printed loopback address. Select **Thử ảnh tổng hợp** to run the model on the local example, or choose a square PNG or JPEG up to 10 MiB and 4096 pixels per side. Export the history and masks before reloading. Press Control+C in Terminal to stop the server.
+
+This research prototype supports interpretation of imagery. Terrain concern is illustrative and cannot establish traversability or physical safety. Cloud execution remains on hold.
 
 ## Research objectives
 
@@ -27,7 +40,7 @@ This is a research prototype, not an autonomous navigation, traversability, or p
 | SegFormer-B0 E0 | 83.04% | 81.61% | 40.27% |
 | SegFormer-B0 E1 (selected) | 83.11% | 76.97% | 22.88% |
 
-E1 was retained under the validation-only selection rule, not because it achieved the best test result. DeepLabV3+ performed best on the primary test variant; extended E1 training did not improve held-out generalization. These are single-run results, and test annotation variants share images. No new independent evaluation of the combined calibration and review pipeline has been performed.
+The validation rule selected E1 by a margin of 0.07 percentage points over E0. DeepLabV3+ scored highest on the primary test variant. These single runs show a generalization gap, especially for big rocks. The annotation variants share images. On `test_min3`, 35 of 322 images had no valid pixels and 34.64% of all pixels had valid labels. No independent test measured the combined calibration and review workflow.
 
 ### Calibration and review prioritization
 
@@ -56,7 +69,7 @@ See the [model card](services/research_v1/inference/bundle/MODEL_CARD.md) for li
 
 ## System architecture
 
-The following diagram describes the target AWS architecture, with corresponding components exercised locally using simulated services. It does not represent a newly deployed RC1 stack.
+The [local architecture and evidence](docs/portfolio/README.md#three-execution-paths) separate the browser demo, CPU viewer and simulated backend regression. The diagram below shows the **target AWS design**. Selected infrastructure exists. End-to-end cloud acceptance remains pending.
 
 ```mermaid
 flowchart TD
@@ -67,7 +80,7 @@ flowchart TD
     L --> J[(DynamoDB job state)]
     L --> S[(Versioned S3 input)]
     U -. Presigned upload .-> S
-    S --> D[Job dispatcher]
+    J --> D[Job dispatcher]
     D --> Q[SQS]
     Q --> W[ECS Fargate ARM64 worker]
     W --> M[SegFormer-B0 E1 inference]
@@ -129,7 +142,8 @@ The Notebook 30 cost simulation uses an illustrative 2-vCPU, 4-GB, one-job-per-t
 ```text
 .github/                         CI and contribution workflows
 docs/                            Project and research documentation
-frontend/                        Existing frontend; RC1 integration pending
+frontend/e1-offline/             Synthetic viewer and loopback CPU application
+offline/e1_results/              Synthetic fixtures and E1 contract validation
 infra/aws/                       Existing AWS infrastructure
 notebooks/                       Research and engineering notebooks 01–31
 src/marstriage_ai/               Core Python package and data loader
@@ -149,7 +163,7 @@ artifacts/                       Local research outputs (Git-ignored)
 data/                            Local data/cache (Git-ignored)
 ```
 
-## Quick start
+## Foundation development setup
 
 The original foundation uses Python 3.11 or newer (the existing CI configuration covers Python 3.11–3.14). The E1 research runtime was verified locally on Python 3.13.9; compatibility with all foundation CI versions is not established.
 
@@ -201,7 +215,7 @@ Obtain the authorized Notebook 25 deployment bundle from the team. Extract it in
 python predict.py --image /path/to/image.png --output-dir /path/to/new/output --threads 2
 ```
 
-The checked-in source subset alone cannot run model inference: it does not contain model weights, full model configuration or all policy evidence. The standalone CLI accepts letterboxed non-square images; the RC1 AWS adapter currently requires square input. Do not deploy the candidate Dockerfile as-is: it also requires the full private bundle and a reviewed `deployment.json`. Target Linux ARM64 dependencies and base image digest are not locked and verified yet.
+The checked-in source subset alone cannot run model inference: it does not contain model weights, full model configuration or all policy evidence. The standalone CLI accepts letterboxed non-square images; the RC1 AWS adapter currently requires square input. Do not deploy the candidate Dockerfile as-is: it also requires the full private bundle and a reviewed `deployment.json`. See the [inference security release notes](services/research_v1/inference/SECURITY_RELEASE.md) for the separate ARM64 build record.
 
 ### Research reproducibility
 
@@ -216,6 +230,8 @@ Notebook 20–31 execution outputs are intentionally cleared in the source repos
 
 ## Testing and verification
 
+[Current offline regression](docs/portfolio/README.md#verification) covers 62 pytest cases, separate HTTP and review helpers, fixture checks and browser journeys. The table below preserves earlier notebook and source integration results.
+
 | Evidence | Reported checks passed |
 | --- | ---: |
 | Notebook 26 — inference integration | 9 |
@@ -229,41 +245,25 @@ Notebook 20–31 execution outputs are intentionally cleared in the source repos
 
 Source integration also reported zero Ruff errors and successful Python compilation for `services/research_v1/`. These are local results with overlapping checks; do not sum them as unique tests. Cloud services were simulated or stubbed in the RC1 test evidence. The full repository CI, target container and real cloud tests have not been verified by this source-integration run.
 
-To rerun the source-integration regression harness in the existing research environment (requires boto3, Pillow, and the original Notebook 26 review ZIP):
+Run the combined offline regression in the prepared Python 3.13 project environment.
 
-```bash
-PYTHONPATH="$PWD/services/research_v1/api:$PWD/services/research_v1/tests" \
-AWS_EC2_METADATA_DISABLED=true python - <<'PY'
-import json
-import zipfile
-import test_review
-import test_http
-
-path = "artifacts/aws_pipeline_integration/20261208T031636_021925Z_review.zip"
-with zipfile.ZipFile(path) as archive:
-    marker = json.loads(archive.read("mock_completion_marker.json"))
-    result = json.loads(archive.read("local_inference_result.json"))
-
-for name, checks in (
-    ("Human Review", test_review.run_tests(marker, result)),
-    ("DynamoDB", test_review.test_dynamo()),
-    ("HTTP API", test_http.run_tests(marker, result)),
-):
-    passed = sum(value is True for value in checks.values())
-    print(f"{name}: {passed}/{len(checks)} PASS")
-    assert checks and passed == len(checks), name
-PY
+```sh
+.venv/bin/python -IB offline/check_ci.py
 ```
+
+The runner configures synthetic identity values, loads the Notebook 26 review fixture and requires the private local model. See [offline CI prerequisites](docs/operations/README.md#offline-e1-regression) for running a restored copy. Cloud runtime remains on HOLD.
 
 ## Deployment readiness
 
-RC1 is a local research release candidate, not production-ready. Outstanding release gates:
+AWS application runtime remains **HOLD**. The isolated A01 attempt remains incomplete and consumed. Its post-remediation retest is deferred. Runtime KMS behavior, delayed writes and independent recovery remain unresolved. No demo step grants cloud execution authority.
 
-- Linux ARM64 image build, dependency lock and pinned base image digest.
+Before any production release, review the following areas.
+
+- Reconfirm the target Linux ARM64 build, locked dependencies and base image for the exact release.
 - Container CVE and SBOM scans.
 - Real signed Cognito JWT and reviewer entitlement checks.
 - Terraform validation/plan and least-privilege IAM review.
-- S3 completion marker version pinning and orphan correction reconciliation.
+- Verify version-pinned completion reads against live storage and reconcile unreferenced correction masks. The local checks cover version pinning. C29 and C32 remain open.
 - Real DynamoDB transactions, SQS retries/DLQ, networking and load tests.
 - Frontend authorization, CORS, content handling and browser E2E.
 - Cloud cost verification, billing alarms, retention and rollback rehearsal.

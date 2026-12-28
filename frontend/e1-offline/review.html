@@ -1,0 +1,36 @@
+<nav id="modes" hidden aria-label="Không gian làm việc">
+<button id="analysis" aria-pressed="true">Phân tích</button>
+<button id="human" aria-pressed="false">Đánh giá <span id="count">3</span></button>
+<button id="audit" aria-pressed="false">Lịch sử</button>
+</nav>
+<div id="desk" hidden>
+<div id="jobs" role="group" aria-label="Hàng đợi đánh giá"></div>
+<div class="grid">
+<section>
+<div class="row"><h2 id="jobTitle"></h2><code id="revision"></code></div>
+<div class="well editor"><canvas width="256" height="256" id="editMap" tabindex="0" aria-label="Mặt nạ phân đoạn. Dùng mũi tên để di chuyển và phím cách để tô."></canvas></div>
+<div class="row tools"><label><input id="original" type="checkbox"> Xem mask gốc</label><code id="diff"></code></div>
+<div id="brushTools" hidden>
+<div id="palette" role="group" aria-label="Nhãn địa hình"></div>
+<div class="row tools"><label>Cỡ bút <input type="range" id="radius" min="1" max="20" value="6"><output id="brushSize"></output></label><button id="undo">↶ Hoàn tác</button></div>
+<p>Kéo để tô hoặc dùng phím mũi tên và phím cách. Hoàn tác tối đa 30 nét gần nhất.</p>
+</div></section>
+<aside>
+<section><small>ĐÁNH GIÁ THỦ CÔNG</small><h2 id="state"></h2>
+<div id="form">
+<div id="choices" role="group" aria-label="Quyết định">
+<button data-action="APPROVE">Duyệt</button><button data-action="REJECT">Từ chối</button><button data-action="CORRECT">Chỉnh sửa</button></div>
+<label for="comment" id="commentLabel">Ghi chú</label>
+<textarea id="comment" rows="4" placeholder="Nhập nhận xét cho mẫu này…"></textarea>
+<p id="feedback" role="status"></p>
+<button id="submit" class="primary">Xem lại quyết định</button>
+<div id="confirmation" hidden><p id="confirmText"></p><div class="row tools"><button id="cancel">Quay lại</button><button class="primary" id="confirm">Xác nhận</button></div></div>
+</div>
+<div id="closed" hidden><p id="finalMessage"></p><button id="download" hidden>Tải mask PNG</button></div>
+</section>
+<section><h2>Phiên mô phỏng</h2><p>Ba lượt độc lập dùng chung một ảnh mẫu. Quyết định chỉ áp dụng cho từng lượt và không thể mở lại trong phiên.</p><p>Đóng hoặc tải lại trang sẽ xóa phiên. Tải lịch sử và mask cần giữ trước khi thoát. Chỉ dùng nội dung giả lập.</p></section>
+</aside></div></div>
+<section id="log" hidden>
+<div class="row tools"><h2>Lịch sử đánh giá</h2><button id="export">Tải JSON</button></div>
+<p>Lịch sử chỉ có trong phiên hiện tại. Tệp JSON chứa nhận xét, không chứa ảnh. Tải từng mask đã chỉnh sửa riêng.</p>
+<div id="events"></div></section>

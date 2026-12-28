@@ -1,0 +1,25 @@
+<section id="localInput" data-token="SESSION_TOKEN">
+<div id="choose">
+<svg viewBox="0 0 360 170" width="360" aria-hidden="true">
+<defs><clipPath id="planet"><circle cx="180" cy="140" r="116"/></clipPath><linearGradient id="dusk" x2="0" y2="1"><stop stop-color="#ffb580"/><stop offset="1" stop-color="#ad4331"/></linearGradient></defs>
+<g fill="none" stroke="#525357" stroke-dasharray="3 6"><circle cx="180" cy="140" r="138"/><path d="M0 140H360M180 0V170"/></g>
+<g clip-path="url(#planet)"><rect width="360" height="170" fill="url(#dusk)"/>
+<path fill="#bf5435" d="M30 130L87 85 113 104 160 76 185 95 208 84 235 114 286 75 340 160V180H30Z"/>
+<path fill="#793937" d="M40 127L95 103 139 124 167 116 217 95 265 114 305 97V177H40Z"/>
+<path fill="#422932" d="M42 105L94 124 144 131 200 147 244 116 263 126 301 111 332 174H46Z"/>
+<path fill="#1a1e22" d="M40 139Q127 141 162 154T322 136V180H40Z"/></g>
+<path stroke="#ff9266" d="M23 60h12m-6-6v12M317 90h8m-4-4v8M269 22h8m-4-4v8"/></svg>
+<h2>Chọn ảnh để phân tích</h2>
+<p>Ảnh vuông PNG hoặc JPEG · Tối đa 10 MiB và 4096 × 4096 px</p>
+<input id="file" type="file" accept="image/png,image/jpeg" hidden>
+<div class="actions"><button class="primary" id="pick">Chọn ảnh trên máy</button><button id="example">Thử ảnh tổng hợp</button></div>
+<p>Kết quả và ảnh thu nhỏ được lưu trên máy này. Lần đầu cần thêm thời gian để nạp mô hình.</p>
+<div id="archive">
+<div class="row"><h2>Lịch sử phân tích</h2><button id="refreshHistory">Làm mới</button></div>
+<p id="archiveStatus" role="status"></p>
+<div id="recent"></div><button id="more" hidden>Xem thêm</button>
+</div>
+</div>
+<div id="details" class="row" hidden><div><small id="kind"></small><h2 id="filename"></h2><p id="dimensions"></p></div>
+<div class="actions"><button id="prediction">Mask gốc</button><button id="report">Báo cáo JSON</button><button id="again">Ảnh mới / Lịch sử</button></div></div>
+</section>

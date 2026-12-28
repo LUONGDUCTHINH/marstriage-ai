@@ -1,6 +1,6 @@
 # Planned architecture
 
-Status: proposal only. No end-to-end path is implemented or deployed.
+This foundation proposal is historical. See the [E1 execution paths](../portfolio/README.md#three-execution-paths) for implemented local components and current limitations.
 
 The intended flow is:
 

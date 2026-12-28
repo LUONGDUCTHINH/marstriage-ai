@@ -1,8 +1,6 @@
 # Documentation
 
-System designs here are proposals or implementation checklists unless backed by
-execution evidence. The AI4MARS loader is implemented; downloaded data is local
-and ignored by Git. There is no trained model, application, or deployed AWS resource.
+Start with the [current E1 case study](portfolio/README.md) and [offline demo](portfolio/DEMO.md). Earlier foundation pages preserve planning context. The CPU viewer uses a private checkpoint on the prepared machine. Current AWS runtime status is HOLD.
 
 | Document | Purpose | Owner |
 | --- | --- | --- |
@@ -15,7 +13,7 @@ and ignored by Git. There is no trained model, application, or deployed AWS reso
 | [Operations](operations/README.md) | CI and future deployment planning | Khoa with Long |
 | [Decisions](decisions/README.md) | Architecture decision record convention | Thịnh |
 | [AWS](../infra/aws/README.md) | Infrastructure placeholders | Long with Khoa |
-| [Frontend](../frontend/README.md) | Human review UI planning | Khoa |
+| [Frontend](../frontend/README.md) | Local review interfaces | Khoa |
 
 For installation, use the [README](../README.md). For development and pull
 requests, use [CONTRIBUTING.md](../CONTRIBUTING.md).
