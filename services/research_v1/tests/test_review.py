@@ -306,3 +306,11 @@ def test_dynamo():
         assert store.history(j) == [ev]
         stub.assert_no_pending_responses()
     return {"dynamodb_request_contract_stubbed": True}
+
+
+# Notebook 27 and the source-integration harness merge this mapping into their reports.
+test_dynamo.__test__ = False
+
+
+def test_dynamo_contract() -> None:
+    assert test_dynamo() == {"dynamodb_request_contract_stubbed": True}

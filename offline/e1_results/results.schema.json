@@ -1,0 +1,202 @@
+{
+  "type": "object",
+  "properties": {
+    "job_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$",
+      "maxLength": 32
+    },
+    "status": {
+      "const": "SUCCEEDED"
+    },
+    "model_version": {
+      "const": "segformer-b0-e1-20261201"
+    },
+    "url_ttl_seconds": {
+      "const": 300
+    },
+    "files": {
+      "type": "object",
+      "properties": {
+        "input_resized.png": {
+          "$ref": "#/$defs/png"
+        },
+        "mask_ids.png": {
+          "$ref": "#/$defs/png"
+        },
+        "mask_color.png": {
+          "$ref": "#/$defs/png"
+        },
+        "overlay.png": {
+          "$ref": "#/$defs/png"
+        },
+        "result.json": {
+          "$ref": "#/$defs/json"
+        },
+        "entropy.npy": {
+          "$ref": "#/$defs/npy"
+        },
+        "entropy_preview.png": {
+          "$ref": "#/$defs/png"
+        },
+        "confidence.npy": {
+          "$ref": "#/$defs/npy"
+        },
+        "confidence_preview.png": {
+          "$ref": "#/$defs/png"
+        },
+        "calibrated_entropy.npy": {
+          "$ref": "#/$defs/npy"
+        },
+        "calibrated_entropy_preview.png": {
+          "$ref": "#/$defs/png"
+        },
+        "terrain_concern.npy": {
+          "$ref": "#/$defs/npy"
+        },
+        "terrain_concern_preview.png": {
+          "$ref": "#/$defs/png"
+        }
+      },
+      "required": [
+        "input_resized.png",
+        "mask_ids.png",
+        "mask_color.png",
+        "overlay.png",
+        "result.json",
+        "entropy.npy",
+        "entropy_preview.png",
+        "confidence.npy",
+        "confidence_preview.png",
+        "calibrated_entropy.npy",
+        "calibrated_entropy_preview.png",
+        "terrain_concern.npy",
+        "terrain_concern_preview.png"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "job_id",
+    "status",
+    "model_version",
+    "url_ttl_seconds",
+    "files"
+  ],
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "E1 results body after HTTP 200",
+  "$defs": {
+    "png": {
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string",
+          "pattern": "^https://[^\\s]+$"
+        },
+        "content_type": {
+          "const": "image/png"
+        },
+        "size_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 52428800
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "maxLength": 64
+        },
+        "version_id": {
+          "type": "string",
+          "minLength": 1,
+          "not": {
+            "const": "null"
+          }
+        }
+      },
+      "required": [
+        "url",
+        "content_type",
+        "size_bytes",
+        "sha256",
+        "version_id"
+      ],
+      "additionalProperties": false
+    },
+    "json": {
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string",
+          "pattern": "^https://[^\\s]+$"
+        },
+        "content_type": {
+          "const": "application/json"
+        },
+        "size_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 52428800
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "maxLength": 64
+        },
+        "version_id": {
+          "type": "string",
+          "minLength": 1,
+          "not": {
+            "const": "null"
+          }
+        }
+      },
+      "required": [
+        "url",
+        "content_type",
+        "size_bytes",
+        "sha256",
+        "version_id"
+      ],
+      "additionalProperties": false
+    },
+    "npy": {
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string",
+          "pattern": "^https://[^\\s]+$"
+        },
+        "content_type": {
+          "const": "application/octet-stream"
+        },
+        "size_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 52428800
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "maxLength": 64
+        },
+        "version_id": {
+          "type": "string",
+          "minLength": 1,
+          "not": {
+            "const": "null"
+          }
+        }
+      },
+      "required": [
+        "url",
+        "content_type",
+        "size_bytes",
+        "sha256",
+        "version_id"
+      ],
+      "additionalProperties": false
+    }
+  }
+}
