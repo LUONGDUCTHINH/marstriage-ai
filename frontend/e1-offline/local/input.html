@@ -1,4 +1,11 @@
 <section id="localInput" data-token="SESSION_TOKEN">
+<div id="runtime" role="group" aria-label="Chế độ phân tích">
+<button id="localMode" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="13" rx="2"/><path d="M2 20h20"/></svg>Local</button>
+<button id="cloudMode" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19a5 5 0 0 1-1-10 7 7 0 0 1 13.5 1A4.5 4.5 0 1 1 18 19Z"/></svg>AWS Cloud <span>Mô phỏng</span></button>
+</div>
+<div id="cloudBar" hidden><div><strong id="identity">Phiên thử Cognito</strong>
+<p>Chỉ mô phỏng trên MacBook. Ảnh và kết quả không được gửi tới AWS.</p></div>
+<button id="sessionButton">Đăng nhập thử</button></div>
 <div id="choose">
 <svg viewBox="0 0 360 170" width="360" aria-hidden="true">
 <defs><clipPath id="planet"><circle cx="180" cy="140" r="116"/></clipPath><linearGradient id="dusk" x2="0" y2="1"><stop stop-color="#ffb580"/><stop offset="1" stop-color="#ad4331"/></linearGradient></defs>
@@ -13,7 +20,9 @@
 <p>Ảnh vuông PNG hoặc JPEG · Tối đa 10 MiB và 4096 × 4096 px</p>
 <input id="file" type="file" accept="image/png,image/jpeg" hidden>
 <div class="actions"><button class="primary" id="pick">Chọn ảnh trên máy</button><button id="example">Thử ảnh tổng hợp</button></div>
-<p>Kết quả và ảnh thu nhỏ được lưu trên máy này. Lần đầu cần thêm thời gian để nạp mô hình.</p>
+<p id="storageHint">Kết quả và ảnh thu nhỏ được lưu trên máy này. Lần đầu cần thêm thời gian để nạp mô hình.</p>
+<ol id="flow" aria-label="Tiến trình mô phỏng" hidden><li>Tạo yêu cầu</li><li>Tải ảnh lên</li><li>Phân tích</li><li>Xác minh 13 tệp</li></ol>
+<p id="jobProgress" role="status" hidden></p>
 <div id="archive">
 <div class="row"><h2>Lịch sử phân tích</h2><button id="refreshHistory">Làm mới</button></div>
 <p id="archiveStatus" role="status"></p>

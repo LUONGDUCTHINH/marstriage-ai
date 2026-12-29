@@ -250,7 +250,7 @@ $('submit').onclick=()=>{
       expected_revision:current().revision,request_id:crypto.randomUUID().replaceAll('-','')};
     $('feedback').textContent='';
     $('confirmText').textContent=title(selected)+' · '+decisions[d.decision]+
-      (correct?' · '+$('diff').textContent:'')+(localCPU?'\nLưu vào SQLite và khóa quyết định cho lần phân tích này.':'\nXác nhận sẽ khóa lượt này trong phiên.');
+      (correct?' · '+$('diff').textContent:'')+(localCPU && !cloudMode?'\nLưu vào SQLite và khóa quyết định cho lần phân tích này.':'\nXác nhận sẽ khóa lượt này trong phiên.');
     controls();
   }catch(e){$('feedback').textContent=e.message}
 };

@@ -141,17 +141,31 @@ def infer(raw):
         ).encode()
 
 
-def page():
+def page(demo_mode=False, saved=False, live=False):
     front = HERE.parent
     template = (front / "page.html").read_text()
     js = "\n".join(
         (front / name).read_text()
-        for name in ["view.js", "review.js", "local/input.js"]
+        for name in ["view.js", "review.js", "local/cloud.js", "local/input.js"]
     )
     style = "\n".join(
         (front / name).read_text()
         for name in ["view.css", "review.css", "local/input.css"]
     )
+    panel = (HERE / "input.html").read_text()
+    if demo_mode:
+        import demo
+
+        panel = demo.panel(panel, saved, live)
+        if live:
+            js = js.replace("AWS HOLD", "AWS · 1 lượt")
+        js += (
+            "\n"
+            + (HERE / "preview.js").read_text()
+            + "\n"
+            + (HERE / "demo.js").read_text()
+        )
+        style += (HERE / "demo.css").read_text()
     review = (front / "review.html").read_text()
     return (
         template.replace("connect-src 'none'", "connect-src 'self'")
@@ -165,12 +179,16 @@ def page():
         .replace("DATA_HERE", "{}")
         .replace(
             "<!--LOCAL_INPUT-->",
-            (HERE / "input.html").read_text().replace("SESSION_TOKEN", TOKEN),
+            panel.replace("SESSION_TOKEN", TOKEN),
         )
     ).encode()
 
 
 class Server(ThreadingHTTPServer):
+    saved = {}
+    cloud_page = None
+    claim = None
+
     def server_bind(self):
         # Numeric loopback only. Avoid implicit hostname resolution.
         self.socket.bind(self.server_address)
@@ -201,9 +219,63 @@ class Handler(BaseHTTPRequestHandler):
     def valid_host(self):
         return self.headers.get_all("Host") == [origin[7:]]
 
+    def mock(self):
+        import cloud_mock
+
+        if not self.valid_host() or self.headers.get_all("X-E1-Session") != [TOKEN]:
+            return self.reply(403)
+        data = b""
+        if self.command != "GET":
+            if self.headers.get_all("Origin") != [origin]:
+                return self.reply(403)
+            lengths = self.headers.get_all("Content-Length") or []
+            if (
+                "Transfer-Encoding" in self.headers
+                or len(lengths) != 1
+                or not lengths[0].isascii()
+                or not lengths[0].isdigit()
+                or len(lengths[0]) > 9
+            ):
+                return self.reply(400)
+            if self.command == "POST" and self.headers.get_all("Content-Type") != [
+                "application/json"
+            ]:
+                return self.reply(400)
+            n = int(lengths[0])
+            if not 0 < n <= (10485760 if self.command == "PUT" else 1500000):
+                return self.reply(413)
+            data = self.rfile.read(n)
+            if len(data) != n:
+                return self.reply(400)
+        try:
+            result = cloud_mock.dispatch(
+                self.command, self.path[5:], self.headers, data, infer, LOCK
+            )
+            if isinstance(result, tuple):
+                return self.reply(*result)
+            return self.reply(200, json.dumps(result).encode(), "application/json")
+        except history.ReviewError as exc:
+            return self.reply(exc.status)
+        except (ValueError, TypeError, RecursionError):
+            return self.reply(400)
+        except Exception:
+            return self.reply(500)
+
+    def do_PUT(self):
+        return self.mock() if self.path.startswith("/mock/") else self.reply(404)
+
     def do_GET(self):
+        if self.path.startswith("/mock/"):
+            return self.mock()
         if not self.valid_host():
             return self.reply(403)
+        if self.path in self.server.saved:
+            return self.reply(200, *self.server.saved[self.path])
+        if self.server.cloud_page and self.path.split("?")[0] in (
+            "/aws",
+            "/auth/callback",
+        ):
+            return self.reply(200, self.server.cloud_page, "text/html; charset=utf-8")
         if self.path == "/":
             return self.reply(200, html, "text/html; charset=utf-8")
         if self.path == "/sample.png" and EXAMPLE.is_file():
@@ -215,12 +287,30 @@ class Handler(BaseHTTPRequestHandler):
         self.reply(404)
 
     def do_POST(self):
+        if self.path.startswith("/mock/"):
+            return self.mock()
         if (
             not self.valid_host()
             or self.headers.get_all("Origin") != [origin]
             or self.headers.get_all("X-E1-Session") != [TOKEN]
         ):
             return self.reply(403)
+        if self.path == "/claim" and self.server.claim is not None:
+            lengths = self.headers.get_all("Content-Length") or []
+            if (
+                len(lengths) != 1
+                or not lengths[0].isascii()
+                or not lengths[0].isdigit()
+                or len(lengths[0]) > 8
+                or not 0 < int(lengths[0]) <= 10485760
+                or "Transfer-Encoding" in self.headers
+                or self.headers.get_all("Content-Type") != ["application/octet-stream"]
+            ):
+                return self.reply(400)
+            data = self.rfile.read(int(lengths[0]))
+            if len(data) != int(lengths[0]):
+                return self.reply(400)
+            return self.reply(204 if self.server.claim(data) else 409)
         if self.path not in ("/infer", "/history", "/open", "/review"):
             return self.reply(404)
         lengths = self.headers.get_all("Content-Length") or []
@@ -276,7 +366,33 @@ class Handler(BaseHTTPRequestHandler):
         self.reply(200, result, "application/json")
 
 
-if __name__ == "__main__":
+def serve(demo_mode, open_browser=False, cloud_page=None, claim=None):
+    """Only a trusted controller can supply a time-limited Cognito page."""
+    global html, origin
+    with Server((HOST, 5173 if demo_mode else 0), Handler) as httpd:
+        if demo_mode:
+            import demo
+
+            httpd.saved = demo.evidence()
+            httpd.cloud_page = cloud_page
+            httpd.claim = claim
+        html = page(demo_mode, bool(httpd.saved), bool(httpd.cloud_page))
+        origin = (
+            "http://localhost:5173"
+            if demo_mode
+            else f"http://{HOST}:{httpd.server_address[1]}"
+        )
+        print(f"Mở {origin} trên máy này. Nhấn Ctrl+C để dừng.", flush=True)
+        if open_browser:
+            subprocess.run(["/usr/bin/open", origin], check=False)
+        try:
+            httpd.serve_forever()
+        except KeyboardInterrupt:
+            pass
+
+
+def main(cloud_page=None, claim=None):
+    global origin, history, database
     origin = ""
     seal()
     import argparse
@@ -284,6 +400,7 @@ if __name__ == "__main__":
     import history
 
     parser = argparse.ArgumentParser()
+    parser.add_argument("--demo", action="store_true")
     parser.add_argument("--open", action="store_true")
     parser.add_argument(
         "--profile", type=Path, help="Existing restored profile directory"
@@ -304,13 +421,8 @@ if __name__ == "__main__":
             )
     else:
         history.prepare(database)
-    html = page()
-    with Server((HOST, 0), Handler) as httpd:
-        origin = f"http://{HOST}:{httpd.server_address[1]}"
-        print(f"Mở {origin} trên máy này. Nhấn Ctrl+C để dừng.", flush=True)
-        if args.open:
-            subprocess.run(["/usr/bin/open", origin], check=False)
-        try:
-            httpd.serve_forever()
-        except KeyboardInterrupt:
-            pass
+    serve(args.demo or bool(cloud_page), args.open, cloud_page, claim)
+
+
+if __name__ == "__main__":
+    main()

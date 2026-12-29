@@ -29,11 +29,11 @@ EXAMPLE = Path(
 
 def application():
     for name in (
-        "page.html view.js review.js review.html view.css review.css local/input.js local/input.css local/input.html local/server.py local/history.py local/backup.py"
+        "page.html view.js review.js review.html view.css review.css local/input.js local/cloud.js local/cloud_mock.py local/input.css local/input.html local/server.py local/history.py local/backup.py"
     ).split():
         yield FRONT / name
     for name in (
-        "api/review_backend.py api/review_store.py api/manifest_ref.py inference/aws_job.py inference/bundle/predict.py inference/bundle/pipeline.json"
+        "api/review_backend.py api/review_http.py api/job_results.py api/review_store.py api/manifest_ref.py inference/aws_job.py inference/bundle/predict.py inference/bundle/pipeline.json"
     ).split():
         yield SERVICE / name
     for name in (

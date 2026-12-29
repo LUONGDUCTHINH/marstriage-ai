@@ -1,0 +1,8 @@
+#preview{width:min(300px,90%);border-radius:14px;border:1px solid var(--edge);margin:0 auto 14px}
+#choose:has(#preview:not([hidden]))>svg{display:none}
+#choose.dragging{outline:2px dashed var(--orange);border-radius:14px}
+#choose p{overflow-wrap:anywhere}
+#analyze:not([hidden])~#pick{background:transparent;color:var(--ink);border:1px solid var(--edge)}
+#evidence{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;padding:16px;background:#111517;border-radius:12px}
+#evidence a{color:var(--orange);font-weight:600}
+#evidence span{color:var(--dim);font-size:14px}

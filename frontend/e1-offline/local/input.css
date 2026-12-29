@@ -29,3 +29,23 @@
   #recent img{grid-row:1/4;width:42px;height:42px}
   #recent button:has(img) time,#recent button:has(img) span{grid-column:2;grid-row:auto;text-align:left;font-size:12px}
 }
+
+#runtime{display:flex;align-items:center;gap:4px;background:#0b0e10;border:1px solid var(--edge);border-radius:12px;padding:4px}
+#runtime button{display:flex;align-items:center;gap:7px;padding:9px 13px;background:transparent;color:var(--dim);border:1px solid transparent;font-size:14px;font-weight:600}
+#runtime svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
+#runtime button[aria-pressed=true]{background:#282f34;border-color:#455057;color:var(--ink)}
+#runtime button[aria-pressed=true] svg{color:var(--orange)}
+#runtime button:hover{color:white}
+#runtime span{color:var(--mint);font-size:11px;letter-spacing:.2px}
+#cloudBar{display:flex;gap:12px;align-items:center;justify-content:space-between;text-align:left;padding:0 0 16px;border-bottom:1px solid var(--edge)}
+#cloudBar strong{font-family:inherit;font-weight:600;line-height:1.6;color:var(--mint)}
+#sessionButton{flex-shrink:0;border-color:#507665;color:var(--mint);font-weight:600}
+#flow{display:flex;list-style:none;gap:6px;margin:22px auto 8px;max-width:620px;padding:0;font-size:12px;color:var(--dim)}
+#flow li{flex:1;border-top:3px solid #40484d;padding-top:6px}
+#flow .running{border-color:var(--orange);color:var(--orange)}
+#flow .done{border-color:var(--mint);color:var(--mint)}
+#jobProgress{color:var(--ink)}
+#choose button:disabled{opacity:.5;cursor:wait}
+#choose.locked .actions,#choose.locked #storageHint{display:none}
+@media(max-width:760px){#runtime{box-sizing:border-box;width:100%}#runtime button{justify-content:center;flex:1 0 auto;padding:9px 5px;font-size:13px}#cloudBar{align-items:start;flex-direction:column}#flow{font-size:11px}}
+@media(max-width:390px){.system{font-size:10px;gap:3px}.brand{font-size:12px;letter-spacing:.6px}.system b{padding:3px 4px}}
