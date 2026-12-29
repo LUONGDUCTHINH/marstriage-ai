@@ -1,0 +1,18 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MARSTRIAGE AI · Phân tích địa hình</title>
+<style>
+*{box-sizing:border-box}body{background:#101315;color:#f5f3ed;margin:0;font:16px/1.5 system-ui}header,main{max-width:1140px;margin:auto;padding:24px}header,nav,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{border-bottom:1px solid #33393a}b{letter-spacing:.1em}i{display:inline-block;background:repeating-linear-gradient(-25deg,#ff895a 0 6px,#141719 6px 10px);width:34px;height:34px;border-radius:50%;vertical-align:middle;margin-right:12px}em,small{font:600 13px monospace;letter-spacing:.07em;color:#ff996b}em{color:#86dfc1}h1{font-size:clamp(32px,4vw,50px);letter-spacing:-.035em;line-height:1.1;margin:12px 0 22px}p,footer{color:#b7c0c1}button,a{background:#232a2d;color:inherit;padding:11px 16px;border-radius:9px;font:600 15px system-ui;text-decoration:none;border:1px solid #41494c;cursor:pointer}button:hover,a:hover{border-color:#ff9166}a,button[aria-pressed=true]{background:#ff9166;color:#231408;border-color:transparent}button:disabled{opacity:.65}section,aside{background:#1a1f22;padding:24px;border-radius:18px;border:1px solid #333b3e}.grid{display:grid;grid-template-columns:1.7fr 1fr;gap:18px;margin:18px 0}nav{justify-content:flex-start;gap:7px}nav button{font-size:14px;padding:8px 12px}figure{margin:20px 0 10px;display:grid;grid-template-columns:1fr 1fr;gap:14px}img{width:100%;display:block;border-radius:10px;image-rendering:pixelated}figcaption{font-size:14px;color:#c7cecf;text-align:center;margin-top:8px}h2{font-size:23px;margin:10px 0}strong{font-size:31px}aside p,footer,#auth{font-size:14px}hr{border:none;border-top:1px solid #353d40;margin:18px 0}#auth{color:#8ee3c6;margin:0}#info{font-size:14px;margin-bottom:0}.muted{color:#acb6b7;font-size:14px} @media(max-width:790px){.grid{grid-template-columns:1fr}header,main,section,aside{padding:16px}nav button{font-size:13px}figure{gap:8px}}
+</style>
+<header><b><i></i>MARSTRIAGE <small>AI</small></b><div class="line"><span id="auth">@@AUTH@@</span><button id="login">Đăng nhập AWS Cognito</button><button id="logout" hidden>Đăng xuất</button></div></header>
+<main><div class="line"><div><small>SEGFORMER-B0 · E1</small><h1>Phân tích địa hình</h1></div><a href="@@LOCAL@@" target="_blank" rel="noopener noreferrer">Phân tích ảnh mới trên máy ↗</a></div>
+<div class="grid"><section><div class="line"><h2>Kết quả AWS đã lưu</h2><em>● Fargate · Sydney</em></div>
+<nav id="tabs"></nav>
+<figure><div><img alt="Ảnh tổng hợp đầu vào" src="@@INPUT@@"><figcaption>Ảnh đầu vào · 256 × 256</figcaption></div><div><img id="result" alt="Kết quả phân tích"><figcaption id="caption"></figcaption></div></figure>
+<p id="info"></p></section>
+<aside><small>AMAZON ECS · ARM64</small><h2>Phiên suy luận thành công</h2><p>Ảnh tổng hợp dùng để kiểm tra hệ thống. Mô hình phân loại toàn bộ điểm ảnh là cát.</p>
+<div class="line"><div><strong>@@CONF@@%</strong><br><span class="muted">Tin cậy trung bình</span></div><div><strong>13/13</strong><br><span class="muted">Tệp kết quả</span></div></div><hr>
+<em>@@SOURCE@@</em><p id="source">@@TIME@@</p>
+<hr><small>KIỂM TRA KẾT NỐI</small><p id="probe">Đăng nhập để kiểm tra chữ ký JWT Cognito ngay trong trình duyệt.</p>
+<button id="dry" disabled>Thử JWT ngoại tuyến</button></aside></div>
+<footer>HOLD · Không gửi ảnh mới lên AWS. Kết quả Fargate được lưu từ lần chạy trước, độc lập với phiên Cognito. Độ tin cậy của mô hình không đo độ chính xác thực địa.</footer></main>
+<script>@@SCRIPT@@</script></html>

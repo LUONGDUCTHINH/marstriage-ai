@@ -13,13 +13,21 @@ function info(text){
   $('notice').textContent=text;
   $('notice').hidden=false;
 }
-async function runImage(file,isSample=false,saved=null){
-  if(busy||active)return;
+async function runImage(file,isSample=false,saved=null,pending=null){
+  if(busy||active||(cloudMode&&!cloud.logged()))return;
   busy=true;
   $('pick').disabled=$('example').disabled=true;
-  info('Đang kiểm tra ảnh…');
+  $('notice').hidden=true;
+  $('runtime').inert=$('sessionButton').disabled=true;
+  if(!cloudMode)info('Đang kiểm tra ảnh…');
   try{
-    if(saved){
+    if(cloudMode && pending){
+      active=await cloud.poll(pending.id,pending.inputHash);
+    }else if(cloudMode && saved){
+      const {checked,review}=await cloud.open(saved.job_id);
+      active=checked;
+      if(review)await ledger.restore(review);
+    }else if(saved){
       info('Đang mở kết quả đã lưu…');
       const {pack,source,review}=await api('/open',{job_id:saved.job_id});
       requireValid(pack.job_id===saved.job_id);
@@ -35,18 +43,22 @@ async function runImage(file,isSample=false,saved=null){
       requireValid(file.size>0 && file.size<=10485760,'Ảnh phải có dữ liệu và không vượt quá 10 MiB.');
       const buffer=await file.arrayBuffer();
       const inputHash=await hash(buffer);
-      info('Đang chạy SegFormer-B0 trên CPU…');
-      const res=await fetch('/infer',{method:'POST',body:buffer,cache:'no-store',redirect:'error',
-        headers:{'Content-Type':'application/octet-stream','X-E1-Session':$('localInput').dataset.token}});
-      const errors={403:'Phiên đã hết hạn. Hãy tải lại trang.',422:'Hãy chọn ảnh PNG hoặc JPEG hợp lệ, vuông, tối đa 4096 × 4096 px.',429:'Máy đang xử lý một ảnh khác. Hãy thử lại sau.'};
-      requireValid(res.ok,errors[res.status]||'Không xử lý được ảnh. Hãy kiểm tra cửa sổ Terminal.');
-      info('Đang xác minh 13 tệp kết quả…');
-      const checked=await validate(await res.json(),inputHash);
-      active=checked;
+      if(cloudMode){
+        active=await cloud.analyze(buffer,inputHash);
+      }else{
+        info('Đang chạy SegFormer-B0 trên CPU…');
+        const res=await fetch('/infer',{method:'POST',body:buffer,cache:'no-store',redirect:'error',
+          headers:{'Content-Type':'application/octet-stream','X-E1-Session':$('localInput').dataset.token}});
+        const errors={403:'Phiên đã hết hạn. Hãy tải lại trang.',422:'Hãy chọn ảnh PNG hoặc JPEG hợp lệ, vuông, tối đa 4096 × 4096 px.',429:'Máy đang xử lý một ảnh khác. Hãy thử lại sau.'};
+        requireValid(res.ok,errors[res.status]||'Không xử lý được ảnh. Hãy kiểm tra cửa sổ Terminal.');
+        info('Đang xác minh 13 tệp kết quả…');
+        const checked=await validate(await res.json(),inputHash);
+        active=checked;
+      }
     }
     const r=active.report;
-    $('kind').textContent=saved?'LỊCH SỬ · ĐÃ LƯU TRÊN MÁY':isSample?'ẢNH TỔNG HỢP · DỰ ĐOÁN CPU':'ẢNH TRÊN MÁY · DỰ ĐOÁN CPU';
-    $('filename').textContent=saved?'Ảnh '+saved.job_id.slice(0,8):isSample?'Ảnh thử E1':file.name;
+    $('kind').textContent=cloudMode?'AWS CLOUD · MÔ PHỎNG · CPU CỤC BỘ':saved?'LỊCH SỬ · ĐÃ LƯU TRÊN MÁY':isSample?'ẢNH TỔNG HỢP · DỰ ĐOÁN CPU':'ẢNH TRÊN MÁY · DỰ ĐOÁN CPU';
+    $('filename').textContent=pending?'Ảnh '+pending.id.slice(0,8):saved?'Ảnh '+saved.job_id.slice(0,8):isSample?'Ảnh thử E1':file.name;
     $('dimensions').textContent=r.original_size_wh.join(' × ')+' px → 256 × 256 px · '+r.model_version;
     summary();reset();beginReview();
     if(saved && current().event)mode('human');
@@ -59,7 +71,10 @@ async function runImage(file,isSample=false,saved=null){
     info(error instanceof TypeError?'Không đọc được kết quả. Kiểm tra máy chủ cục bộ và tải lại trang.':error.message);
   }finally{
     busy=false;
-    $('pick').disabled=$('example').disabled=false;
+    $('runtime').inert=$('sessionButton').disabled=false;
+    $('flow').hidden=$('jobProgress').hidden=true;
+    if(cloudMode)cloud.controls();
+    else $('pick').disabled=$('example').disabled=false;
     $('file').value='';
   }
 }
@@ -119,7 +134,7 @@ async function saveDecision(p){
       for(const b of raw)binary+=String.fromCharCode(b);
       mask=btoa(binary);
     }
-    const saved=await api('/review',{...p,job_id:selected,mask});
+    const saved=cloudMode?await cloud.submit(selected,p,mask):await api('/review',{...p,job_id:selected,mask});
     requireValid(saved.event.request_id===p.request_id);
     await ledger.restore(saved);
     draft().undo=[];
@@ -139,7 +154,7 @@ async function loadHistory(append=false){
   $('refreshHistory').disabled=$('more').disabled=true;
   $('archiveStatus').textContent='Đang đọc lịch sử…';
   try{
-    const result=await api('/history',{offset});
+    const result=cloudMode?await cloud.history():await api('/history',{offset});
     if(!append)list.replaceChildren();
     for(const row of result.items){
       const button=document.createElement('button');
@@ -160,8 +175,9 @@ async function loadHistory(append=false){
       list.append(button);
     }
     $('more').hidden=!result.more;
-    $('archiveStatus').textContent=list.childElementCount?'Chọn kết quả để mở lại mà không chạy lại mô hình.':'Chưa có kết quả nào trên máy.';
-  }catch{
+    $('archiveStatus').textContent=list.childElementCount?'Chọn kết quả để mở lại mà không chạy lại mô hình.':cloudMode?'Chưa có kết quả trong phiên thử.':'Chưa có kết quả nào trên máy.';
+  }catch(error){
+    if(cloudMode){info(error.message);return}
     $('archiveStatus').textContent='Không đọc được lịch sử. Kiểm tra lại máy chủ cục bộ.';
   }finally{
     $('refreshHistory').disabled=$('more').disabled=false;
@@ -169,4 +185,32 @@ async function loadHistory(append=false){
 }
 $('refreshHistory').onclick=()=>loadHistory();
 $('more').onclick=()=>loadHistory(true);
-loadHistory();
+
+document.querySelector('.intro').append($('runtime'));
+document.querySelector('.system').innerHTML='<i></i>Trên máy <b>AWS HOLD</b>';
+function switchMode(mock){
+  if(busy||mock===cloudMode)return;
+  if(active&&!confirm('Đổi chế độ? Bản nháp chưa xác nhận sẽ mất.'))return;
+  sessionStorage.setItem('e1.mode',mock?'mock':'local');
+  location.reload();
+}
+$('localMode').onclick=()=>switchMode(false);
+$('cloudMode').onclick=()=>switchMode(true);
+if(cloudMode){
+  $('localMode').setAttribute('aria-pressed','false');
+  $('cloudMode').setAttribute('aria-pressed','true');
+  document.querySelector('.intro small').textContent='SEGFORMER-B0 E1   /   AWS MÔ PHỎNG';
+  $('cloudBar').hidden=false;
+  $('sessionButton').onclick=cloud.session;
+  $('storageHint').textContent='CPU xử lý ảnh trên máy. Phiên thử giữ tối đa 8 ảnh trong 30 phút hoặc đến khi đăng xuất hay tắt máy chủ.';
+  $('archive').querySelector('h2').textContent='Lịch sử phiên thử';
+  sessionInfo.querySelector('h2').textContent='Phiên thử trên máy';
+  sessionInfo.querySelector('p:last-child').textContent='Xuất kết quả trước khi kết thúc phiên thử.';
+  $('log').querySelector('p').textContent='Lịch sử mô phỏng chỉ tồn tại trong phiên thử. Hãy tải JSON và mask trước khi đăng xuất.';
+  cloud.controls();
+  if(cloud.logged()){
+    const pending=cloud.pending();
+    if(pending)runImage(null,false,null,pending).then(()=>{if(!active&&cloud.logged())loadHistory()});
+    else loadHistory();
+  }
+}else loadHistory();

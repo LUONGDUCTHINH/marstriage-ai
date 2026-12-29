@@ -1,3 +1,7 @@
+# E1.60 | Localhost demo
+
+See [Demo setup and prerequisites](DEMO.md) for image selection, CPU inference, simulated cloud processing and the optional saved AWS result. The launcher keeps AWS on HOLD.
+
 # E1.10.2 | Offline E1 results viewer
 
 Open MARSTRIAGE-E1.html directly in a modern browser supporting Web Crypto for local files. No server, account, model, backend or network is needed. The Vietnamese interface shows fixed synthetic data. Runtime remains HOLD.

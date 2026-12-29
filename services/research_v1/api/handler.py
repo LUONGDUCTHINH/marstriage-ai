@@ -19,7 +19,9 @@ BUCKET = os.environ["ARTIFACTS_BUCKET"]
 S3 = boto3.client(
     "s3",
     region_name=os.environ["AWS_REGION"],
-    config=Config(signature_version="s3v4"),
+    # Use the exact regional virtual host allowed by the Cloud viewer.
+    endpoint_url=f"https://s3.{os.environ['AWS_REGION']}.amazonaws.com",
+    config=Config(signature_version="s3v4", s3={"addressing_style": "virtual"}),
 )
 
 MAX_BYTES = 10 * 1024 * 1024
