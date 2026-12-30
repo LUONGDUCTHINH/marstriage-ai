@@ -313,8 +313,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(400)
             if not self.server.claim(data):
                 return self.reply(409)
-            if getattr(self.server,"relay",None):
-                return self.reply(200,self.server.relay.secret.encode())
+            if getattr(self.server, "relay", None):
+                return self.reply(200, self.server.relay.secret.encode())
             return self.reply(204)
         if self.path not in ("/infer", "/history", "/open", "/review"):
             return self.reply(404)
