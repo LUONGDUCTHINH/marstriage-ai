@@ -1,0 +1,25 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": "lambda:GetFunctionConcurrency",
+      "Resource": "arn:aws:lambda:ap-southeast-2:${account}:function:marstriage-ai-e1-dev-batch-a-isolated"
+    },
+    {
+      "Effect": "Allow",
+      "Action": "scheduler:GetSchedule",
+      "Resource": "arn:aws:scheduler:ap-southeast-2:${account}:schedule/marstriage-ai-e1-dev-batch-a-isolated-group/marstriage-ai-e1-dev-batch-a-isolated-relock"
+    },
+    {
+      "Effect": "Allow",
+      "Action": "sns:Publish",
+      "Resource": "${topic}"
+    },
+    {
+      "Effect": "Deny",
+      "NotAction": ["lambda:GetFunctionConcurrency", "scheduler:GetSchedule", "sns:Publish"],
+      "Resource": "*"
+    }
+  ]
+}

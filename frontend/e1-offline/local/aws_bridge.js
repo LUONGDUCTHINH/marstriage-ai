@@ -1,5 +1,5 @@
 // Dependency injection only. No default transport, endpoint, credentials or automatic retry.
-function awsJob({apiOrigin,bucketOrigin,token,send,pause,progress,now=()=>performance.now()}){
+function awsJob({apiOrigin,bucketOrigin,token,send,pause,progress,receipt,now=()=>performance.now()}){
   for(const origin of [apiOrigin,bucketOrigin]){
     const u=new URL(origin);
     requireValid(u.protocol==='https:' && u.origin===origin);
@@ -44,10 +44,20 @@ function awsJob({apiOrigin,bucketOrigin,token,send,pause,progress,now=()=>perfor
       Object.entries(headers).every(([k,v])=>up.headers[k]===v));
     progress('Tải ảnh lên');
     const put=await request(up.url,'PUT',headers,buffer);
-    const pinned=put.headers.get('x-amz-version-id');
-    requireValid(version(pinned));
+    const uploadedVersion=put.headers.get('x-amz-version-id');
+    progress('Xác nhận ảnh trên S3');
+    if(receipt){
+      requireValid(uploadedVersion===null || version(uploadedVersion));
+      const pack=await receipt(uploadedVersion??'',progress);
+      requireValid(pack.job_id===id && pack.status==='SUCCEEDED');
+      return validate(pack,sha);
+    }
     const done=await api(path+'/complete-upload',{});
-    requireValid(done.job_id===id && done.status==='UPLOADED' && done.input_version_id===pinned);
+    // The API pins the version after checking size, MIME and SHA-256 via HeadObject.
+    // Some browser CORS responses omit the PUT version header. Reject any mismatch.
+    const pinned=done.input_version_id;
+    requireValid(done.job_id===id && done.status==='UPLOADED' && version(pinned) &&
+      (uploadedVersion===null || uploadedVersion===pinned));
     progress('Theo dõi trạng thái');
     // 120 s admission + 720 s execution. UI observation only. The server owns the independent 720 s stop deadline.
     const until=now()+840000;

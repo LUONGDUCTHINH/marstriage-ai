@@ -1,0 +1,5 @@
+# Offline rebuild. The build driver verifies the local RC6 image ID.
+FROM marstriage-ai:e1-local-rc6
+COPY aws_job.py queue_worker.py deployment.json /app/
+USER 10001
+ENTRYPOINT ["python", "/app/queue_worker.py"]

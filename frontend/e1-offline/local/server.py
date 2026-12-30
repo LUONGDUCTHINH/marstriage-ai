@@ -191,6 +191,7 @@ class Server(ThreadingHTTPServer):
 
     def server_bind(self):
         # Numeric loopback only. Avoid implicit hostname resolution.
+        self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         self.socket.bind(self.server_address)
         self.server_address = self.socket.getsockname()
 
@@ -310,7 +311,11 @@ class Handler(BaseHTTPRequestHandler):
             data = self.rfile.read(int(lengths[0]))
             if len(data) != int(lengths[0]):
                 return self.reply(400)
-            return self.reply(204 if self.server.claim(data) else 409)
+            if not self.server.claim(data):
+                return self.reply(409)
+            if getattr(self.server,"relay",None):
+                return self.reply(200,self.server.relay.secret.encode())
+            return self.reply(204)
         if self.path not in ("/infer", "/history", "/open", "/review"):
             return self.reply(404)
         lengths = self.headers.get_all("Content-Length") or []
@@ -374,9 +379,13 @@ def serve(demo_mode, open_browser=False, cloud_page=None, claim=None):
             import demo
 
             httpd.saved = demo.evidence()
+            httpd.saved["/architecture.svg"] = (
+                (HERE / "architecture.svg").read_bytes(),
+                "image/svg+xml",
+            )
             httpd.cloud_page = cloud_page
             httpd.claim = claim
-        html = page(demo_mode, bool(httpd.saved), bool(httpd.cloud_page))
+        html = page(demo_mode, "/E1.59.html" in httpd.saved, bool(httpd.cloud_page))
         origin = (
             "http://localhost:5173"
             if demo_mode

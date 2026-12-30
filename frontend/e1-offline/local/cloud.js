@@ -1,5 +1,5 @@
 // The only transport available in this build is the loopback simulator.
-const cloudMode=sessionStorage.getItem('e1.mode')==='mock';
+const cloudMode=!document.getElementById('evidence') && sessionStorage.getItem('e1.mode')==='mock';
 const cloud=(()=>{
   const jobs='/mock/web/jobs';
   const tokenKey='e1.mock.session';

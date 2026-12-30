@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 785" width="1200" height="785" role="img" aria-labelledby="title"><title id="title">MARSTRIAGE AI · Local demo and AWS E1.59 execution</title>
+<style>text{font-family:Arial,sans-serif;fill:#f5f3ed;font-size:17px}.dim{fill:#c0c7cc;font-size:15px}.title{font-size:34px;font-weight:bold}.label{font-size:17px;font-weight:bold;letter-spacing:1px}</style><rect width="1200" height="785" rx="22" fill="#101417"/>
+<text x="44" y="55" class="title">MARSTRIAGE AI</text><text x="1150" y="52" text-anchor="end" class="dim">E1.61   /   SYSTEM ARCHITECTURE</text>
+<text x="44" y="110" class="label" style="fill:#85dfbc">01    LOCAL  /  DEMO TRÊN MACBOOK</text>
+<rect x="44" y="132" width="248" height="106" rx="12" fill="#1b2226" stroke="#465058"/><text x="61" y="163" font-weight="bold" style="fill:#85dfbc">Browser</text><text x="61" y="191">localhost:5173</text><text x="61" y="216" class="dim">PNG / JPEG · Preview</text>
+<path d="M296 185h30m-7 -6 7 6 -7 6" fill="none" stroke="#85dfbc" stroke-width="2"/>
+<rect x="332" y="132" width="248" height="106" rx="12" fill="#1b2226" stroke="#465058"/><text x="349" y="163" font-weight="bold" style="fill:#85dfbc">Python server</text><text x="349" y="191">Kiểm tra ảnh</text><text x="349" y="216" class="dim">Loopback only</text>
+<path d="M584 185h30m-7 -6 7 6 -7 6" fill="none" stroke="#85dfbc" stroke-width="2"/>
+<rect x="620" y="132" width="248" height="106" rx="12" fill="#1b2226" stroke="#465058"/><text x="637" y="163" font-weight="bold" style="fill:#85dfbc">SegFormer-B0</text><text x="637" y="191">CPU · 256 × 256</text><text x="637" y="216" class="dim">4 terrain classes</text>
+<path d="M872 185h30m-7 -6 7 6 -7 6" fill="none" stroke="#85dfbc" stroke-width="2"/>
+<rect x="908" y="132" width="248" height="106" rx="12" fill="#1b2226" stroke="#465058"/><text x="925" y="163" font-weight="bold" style="fill:#85dfbc">SQLite + Viewer</text><text x="925" y="191">Lịch sử và hiệu chỉnh</text><text x="925" y="216" class="dim">5 layers · Mask + JSON</text>
+<text x="44" y="277" class="dim">Ảnh mới ở lại trên máy.  /  New images stay on this computer.</text><path d="M44 308H1156" stroke="#445058"/>
+<text x="44" y="355" class="label" style="fill:#ff966b">02    AWS SYDNEY  /  E1.59  ·  SAVED RUN  ·  RUNTIME HOLD</text>
+<rect x="44" y="377" width="248" height="106" rx="12" fill="#1b2226" stroke="#465058"/><text x="61" y="408" font-weight="bold" style="fill:#ff966b">Browser + Cognito</text><text x="61" y="436">Đăng nhập PKCE</text><text x="61" y="461" class="dim">Access token</text>
+<path d="M296 430h30m-7 -6 7 6 -7 6" fill="none" stroke="#ff966b" stroke-width="2"/>
+<rect x="332" y="377" width="248" height="106" rx="12" fill="#1b2226" stroke="#465058"/><text x="349" y="408" font-weight="bold" style="fill:#ff966b">API Gateway</text><text x="349" y="436">JWT → Review Lambda</text><text x="349" y="461" class="dim">Create job · DynamoDB</text>
+<path d="M584 430h30m-7 -6 7 6 -7 6" fill="none" stroke="#ff966b" stroke-width="2"/>
+<rect x="620" y="377" width="248" height="106" rx="12" fill="#1b2226" stroke="#465058"/><text x="637" y="408" font-weight="bold" style="fill:#ff966b">Amazon S3</text><text x="637" y="436">Tải ảnh lên</text><text x="637" y="461" class="dim">Presigned PUT</text>
+<path d="M872 430h30m-7 -6 7 6 -7 6" fill="none" stroke="#ff966b" stroke-width="2"/>
+<rect x="908" y="377" width="248" height="106" rx="12" fill="#1b2226" stroke="#465058"/><text x="925" y="408" font-weight="bold" style="fill:#ff966b">Mac controller</text><text x="925" y="436">Xác nhận thủ công</text><text x="925" y="461" class="dim">Backend via SDK</text>
+<path d="M1032 483v13H168v12m-6 -6 6 6 6 -6" stroke="#ff966b" fill="none" stroke-width="2"/>
+<rect x="44" y="510" width="248" height="106" rx="12" fill="#1b2226" stroke="#465058"/><text x="61" y="541" font-weight="bold" style="fill:#ff966b">Lambda Dispatcher</text><text x="61" y="569">Điều phối một job</text><text x="61" y="594" class="dim">Single admission</text>
+<path d="M296 563h30m-7 -6 7 6 -7 6" fill="none" stroke="#ff966b" stroke-width="2"/>
+<rect x="332" y="510" width="248" height="106" rx="12" fill="#1b2226" stroke="#465058"/><text x="349" y="541" font-weight="bold" style="fill:#ff966b">Amazon SQS</text><text x="349" y="569">Hàng đợi xử lý</text><text x="349" y="594" class="dim">Job message</text>
+<path d="M584 563h30m-7 -6 7 6 -7 6" fill="none" stroke="#ff966b" stroke-width="2"/>
+<rect x="620" y="510" width="248" height="106" rx="12" fill="#1b2226" stroke="#465058"/><text x="637" y="541" font-weight="bold" style="fill:#ff966b">ECS Fargate</text><text x="637" y="569">RC8 · SegFormer-B0</text><text x="637" y="594" class="dim">Container via ECR</text>
+<path d="M872 563h30m-7 -6 7 6 -7 6" fill="none" stroke="#ff966b" stroke-width="2"/>
+<rect x="908" y="510" width="248" height="106" rx="12" fill="#1b2226" stroke="#465058"/><text x="925" y="541" font-weight="bold" style="fill:#ff966b">S3 + DynamoDB</text><text x="925" y="569">13 tệp · Hoàn tất</text><text x="925" y="594" class="dim">Saved HTML via Mac</text>
+<text x="44" y="675" class="dim">Luồng logic  /  Logical flow     ·     IAM permissions     ·     CloudWatch logs     ·     12 min task limit</text><text x="44" y="720">E1.59   /   1 task   ·   31.18 s runtime   ·   Exit 0   ·   13/13 SHA-256</text><text x="44" y="754" class="dim">Browser upload confirmation required operator assistance. The Local demo does not start AWS jobs.</text></svg>

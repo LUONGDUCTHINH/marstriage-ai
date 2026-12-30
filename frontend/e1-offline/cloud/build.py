@@ -27,6 +27,7 @@ def build(config=None, *, window=False):
             "local/aws_bridge.js",
             "cloud/cognito.js",
             "local/preview.js",
+            *(("cloud/draft.js",) if window else ()),
             "cloud/window.js" if window else "cloud/client.js",
         )
     )

@@ -241,11 +241,35 @@ def run_job(s3, config, env, bundle, runner=None):
         }
 
 
+def load_deployment(path, env):
+    """Bind the frozen E1 dev configuration before any SDK initialization."""
+    region = "ap-southeast-2"
+    prefix = "marstriage-ai-e1-dev"
+    config = json.loads(path.read_text())
+    check(
+        config
+        == {"region": region, "model_version": VERSION, "resource_prefix": prefix},
+        "Unexpected E1 deployment configuration",
+    )
+    account = env.get("EXPECTED_ACCOUNT_ID", "")
+    check(re.fullmatch(r"[0-9]{12}", account), "Missing or invalid expected account")
+    for key in ("AWS_REGION", "AWS_DEFAULT_REGION"):
+        check(env.get(key, region) == region, "Unexpected E1 region")
+    check(env.get("JOBS_TABLE") == f"{prefix}-jobs", "Unexpected E1 jobs table")
+    check(
+        env.get("QUEUE_URL")
+        == f"https://sqs.{region}.amazonaws.com/{account}/{prefix}-inference-jobs",
+        "Unexpected E1 queue",
+    )
+    config["model_bucket"] = f"{prefix}-artifacts-{account}"
+    return config
+
+
 def main():
     import boto3
     from botocore.config import Config
 
-    config = json.loads(Path("/app/deployment.json").read_text())
+    config = load_deployment(Path("/app/deployment.json"), os.environ)
     s3 = boto3.client(
         "s3",
         region_name=config["region"],

@@ -7,6 +7,24 @@ function readyText(){
   choose.querySelector('p').textContent='PNG hoặc JPEG · Tối đa 10 MiB, 4096 px mỗi chiều · Ảnh chữ nhật sẽ được cắt vuông ở giữa';
 }
 readyText();
+if(!cloudMode){
+  document.querySelector('h1').textContent='Phân tích địa hình Sao Hỏa';
+  $('runtime').hidden=true;
+  const box=document.createElement('div');
+  box.id='dropArea';
+  while(choose.firstElementChild!==$('archive'))box.append(choose.firstElementChild);
+  choose.prepend(box);
+  document.querySelector('.intro').append($('evidence'));
+  box.insertBefore($('notice'),$('storageHint'));
+  $('storageHint').textContent='Kết quả lưu trên máy · Lần đầu cần thêm thời gian để nạp mô hình.';
+  $('example').textContent='Chạy ảnh mẫu';
+  $('example').onclick=()=>runImage(null,true);
+  const landing=document.createElement('button');
+  landing.textContent='Chọn ảnh mới';
+  landing.onclick=()=>$('again').click();
+  $('workspace').after(landing);
+  landing.id='nextPhoto';
+}
 async function selectFile(file){
   if(preparing||busy||active||(cloudMode&&!cloud.logged()))return;
   preparing=true;

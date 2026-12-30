@@ -4,7 +4,8 @@ const {createHash}=require('node:crypto');
 const fs=require('node:fs'), path=require('node:path');
 const windowCase=process.argv.includes('--window');
 const candidate=process.argv.includes('--candidate');
-const dir=path.resolve(__dirname,process.argv.includes('--demo')?'../../../artifacts/e1_60':windowCase?'../../../artifacts/e1_58':candidate?'../../../artifacts/e1_47':'../../../artifacts/e1_40');
+const dual=process.argv.includes('--dual');
+const dir=path.resolve(__dirname,dual?'../../../artifacts/e1_62':process.argv.includes('--demo')?'../../../artifacts/e1_60':windowCase?'../../../artifacts/e1_58':candidate?'../../../artifacts/e1_47':'../../../artifacts/e1_40');
 const html=fs.readFileSync(path.join(dir,candidate?'mock.html':'index.html'),'utf8');
 const preview=fs.readFileSync(path.resolve(dir,'../e1_38/preview.html'),'utf8');
 const fixture=JSON.parse(preview.match(/id="data">([^<]+)<\/script>/)[1]);
@@ -31,7 +32,7 @@ async function main(){
       const r=route.request(), u=new URL(r.url()), q=u.searchParams, h=await r.allHeaders();
       const method=r.method();
       const json=data=>route.fulfill({headers,json:data});
-      if(process.argv.includes('--demo') && u.origin===app && u.pathname==='/claim'){
+      if((dual||process.argv.includes('--demo')) && u.origin===app && u.pathname==='/claim'){
         assert.equal(h['x-e1-session'],'offline-claim');
         assert.deepEqual(r.postDataBuffer(),sample);
         assert.equal(method,'POST');
@@ -112,7 +113,7 @@ async function main(){
           if(k==='Content-Length')assert.equal(String(r.postDataBuffer().length),v);
           else assert.equal(h[k.toLowerCase()],v,k);
         }
-        return route.fulfill({headers:{...headers,'x-amz-version-id':f.done.input_version_id},body:''});
+        return route.fulfill({headers:dual?headers:{...headers,'x-amz-version-id':f.done.input_version_id},body:''});
       }
       assert.equal(method,'GET');
       assert.equal(step,4);
@@ -160,6 +161,25 @@ async function main(){
       return [await run(720000),await run(Infinity)];
     },fixture);
     assert.deepEqual(times,[[720000,145,1,true],[840000,169,1,false]]);
+    if(dual){
+      const safety=await p.evaluate(async()=>{
+        const cfg=JSON.parse(document.getElementById('data').textContent);
+        const file=new File(['offline'],'test.png',{type:'image/png'});
+        const attempt=async(state,config,expired=false)=>{
+          const draft=await saveDraft(file,state,cfg);
+          if(expired){
+            const row=await draftStore(state);
+            await draftStore(state,{...row,until:Date.now()-1});
+          }
+          try{await restoreDraft({state,draft},config);return false}
+          catch{return (await draftStore(state))===undefined}
+        };
+        return [await attempt('wrong-job',{...cfg,approvedJob:'9'.repeat(32)}),
+          await attempt('wrong-window',{...cfg,claimToken:'another'}),
+          await attempt('expired',cfg,true)];
+      });
+      assert.deepEqual(safety,[true,true,true]);
+    }
     const rejected=async()=>{
       await p.getByText(/Phiên đăng nhập không hợp lệ/).waitFor();
       assert.equal(p.url(),app+'/');
@@ -181,12 +201,12 @@ async function main(){
     assert.equal(tokens,2);
     mode='';
     await p.click('#login');
-    await p.waitForSelector('#selectImage');
+    await p.waitForSelector('#logout');
     await p.goto(redirect);
     await rejected();
     assert.equal(tokens,3);
     await p.click('#login');
-    await p.waitForSelector('#selectImage');
+    await p.waitForSelector('#logout');
     assert.equal(p.url(),app+'/');
     assert.equal(await p.evaluate(()=>sessionStorage.length+localStorage.length),0);
     const choose=buffer=>p.setInputFiles('#image',{name:'sample.png',mimeType:'image/png',buffer});
@@ -194,7 +214,7 @@ async function main(){
     await p.waitForSelector('#login');
     mode='short';
     await p.click('#login');
-    await p.waitForSelector('#selectImage');
+    await p.waitForSelector('#logout');
     await choose(sample);
     await p.click('#submitJob');
     await p.getByText(/Phiên còn quá ngắn/).waitFor();
@@ -202,13 +222,28 @@ async function main(){
     await p.click('#logout');
     await p.waitForSelector('#login');
     mode='';
+    if(dual){
+      await choose(Buffer.from('bad'));
+      await p.getByText(/Ảnh không hợp lệ/).waitFor();
+      assert(await p.isDisabled('#submitJob'));
+      await choose(sample);
+      await p.waitForSelector('#preview');
+      assert(await p.isDisabled('#submitJob'));
+    }
     await p.click('#login');
-    await p.waitForSelector('#selectImage');
-    await choose(Buffer.from('bad'));
-    await p.click('#submitJob');
-    await p.getByText(/Ảnh không hợp lệ/).waitFor();
-    assert.equal(creates,0);
-    await choose(sample);
+    await p.waitForSelector('#logout');
+    if(!dual){
+      await choose(Buffer.from('bad'));
+      if(await p.isEnabled('#submitJob'))await p.click('#submitJob');
+      await p.getByText(/Ảnh không hợp lệ/).waitFor();
+      await choose(sample);
+    }
+    await p.waitForSelector('#submitJob:enabled');
+    if(dual){
+      await p.waitForSelector('#preview');
+      assert.equal(await p.evaluate(()=>sessionStorage.length+localStorage.length),0);
+    }
+    assert.deepEqual([creates,puts,gets],[0,0,0]);
     await p.evaluate(()=>{document.querySelector('#submitJob').click();document.querySelector('#submitJob').click()});
     await p.waitForSelector('#workspace',{timeout:14000});
     assert.deepEqual([creates,puts,gets],[1,1,13]);
@@ -224,7 +259,7 @@ async function main(){
     assert(await p.isHidden('#workspace'));
     mode='denied';
     await p.click('#login');
-    await p.waitForSelector('#selectImage');
+    await p.waitForSelector('#logout');
     await choose(sample);
     await p.click('#submitJob');
     await p.getByText(/Đã dừng theo dõi/).waitFor();
