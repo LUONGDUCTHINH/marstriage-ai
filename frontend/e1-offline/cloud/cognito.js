@@ -1,5 +1,5 @@
 // Configuration is provided by the page builder, never by a redirect or query string.
-function cognitoSession({issuerOrigin,clientId,frontendOrigin}){
+function cognitoSession({issuerOrigin,clientId,frontendOrigin,controllerReceipt}){
   requireValid(location.origin===frontendOrigin && frontendOrigin==='http://localhost:5173');
   const host=new URL(issuerOrigin);
   requireValid(host.protocol==='https:' && host.origin===issuerOrigin && /^[a-z0-9]+$/.test(clientId));
@@ -14,18 +14,22 @@ function cognitoSession({issuerOrigin,clientId,frontendOrigin}){
     access='';
     expires=0;
   }
-  async function login(){
+  async function login(stage){
     clear();
     const verifier=random(), state=random();
     const challenge=encode(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier)));
-    sessionStorage.setItem(key,JSON.stringify({verifier,state,callback,issuerOrigin,clientId,time:Date.now()}));
+    const draft=typeof stage==="function" ? await stage(state) : undefined;
+    sessionStorage.setItem(key,JSON.stringify({draft,verifier,state,callback,issuerOrigin,clientId,time:Date.now()}));
     const query=new URLSearchParams({response_type:'code',client_id:clientId,redirect_uri:callback,
       scope,state,code_challenge_method:'S256',code_challenge:challenge});
-    location.assign(issuerOrigin+'/oauth2/authorize?'+query);
+    const destination=issuerOrigin+'/oauth2/authorize?'+query;
+    // Don't leave the disabled login form in the cloud tab's Back history.
+    if(controllerReceipt===true) location.replace(destination);
+    else location.assign(destination);
   }
   async function finish(){
     const url=new URL(location.href);
-    history.replaceState(null,'','/');
+    history.replaceState(null,'',controllerReceipt===true?'/aws':'/');
     const raw=sessionStorage.getItem(key);
     clear();
     const saved=JSON.parse(raw), params=url.searchParams;
@@ -48,6 +52,7 @@ function cognitoSession({issuerOrigin,clientId,frontendOrigin}){
     // API Gateway and the guarded handler verify the access token and claims.
     access=data.access_token;
     expires=Date.now()+(data.expires_in-30)*1000;
+    return {state:saved.state,draft:saved.draft};
   }
   function token(minimum=0){
     if(Date.now()>=expires)clear();

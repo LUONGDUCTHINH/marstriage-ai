@@ -335,11 +335,13 @@ class Worker:
 
 
 def main():
+    from aws_job import load_deployment
+
     logging.basicConfig(
         level=logging.INFO,
         format="%(asctime)s %(levelname)s %(message)s",
     )
-    deployment = json.loads(Path("/app/deployment.json").read_text())
+    deployment = load_deployment(Path("/app/deployment.json"), os.environ)
     region = deployment["region"]
     queue_url = os.environ["QUEUE_URL"]
     table_name = os.environ["JOBS_TABLE"]

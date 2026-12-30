@@ -9,20 +9,55 @@
 - AWS provider: 6.73.0
 - State: Isolated E1 state key in the existing S3 backend
 - Frozen model: segformer-b0-e1-20261201
-- Validation date: 2026-12-17
+- E1.21 inventory date: 2026-12-28
 
-## Deployed infrastructure
+## E1.31 infrastructure-only acceptance · HOLD
+
+From the repository root run both checks with the local E1 Python environment,
+Terraform 1.17.2, cached AWS provider 6.73.0, lockfile and the two pinned RC1 ZIPs
+under `artifacts/aws_e1/lambda_packaging/candidates/lambda-rc1/dist`.
+
+```sh
+.venv/bin/python -B infra/aws-e1/check_root.py
+.venv/bin/python -B infra/aws-e1/integration/check.py
+```
+
+The root runner uses a clean temporary HOME, a local provider mirror, init with
+the backend disabled, validate and mock plans from empty state. The child runner
+checks the API, worker and dispatcher contracts. Neither runner loads real tfvars,
+state, credentials or the S3 backend. Test counts cannot establish live drift.
+
+- Omit `cloud_candidate` for the 25-resource baseline and unchanged RC1 environments.
+- The candidate adds 18 resources and preserves both Lambda environments.
+  Cognito and dispatch patches are review data only. The default HTTP endpoint
+  is disabled. There is no stage, invoke grant or ECS launch policy. Both
+  concurrency limits stay at zero, dispatch stays false and reviewers stay empty.
+  The execution role can write only to the worker log stream prefix.
+  The S3 CORS resource still changes browser access configuration on an existing
+  bucket. Confirm it has no CORS rules before first provisioning.
+- After provisioning, removing the input would propose destroying child resources.
+  Keep the reviewed input stable across future plans. See the [integration gates](integration/README.md).
+- A future authorized real plan requires initialization of the new local module,
+  the verified RC8 ARM64 manifest digest, confirmation of existing CORS and full diff review.
+  Stop on unrelated changes, deletion, replacement or weakened runtime locks.
+
+The candidate field is now `cloud_candidate.rc8_manifest_digest`. The old
+RC7 field, mutable tags, other digests and the local OCI index are invalid.
+No real variable file accompanies these changes. See the [RC8 runtime checks](integration/README.md#rc8-runtime-checks).
+
+## E1.21 inventory
 
 | Component | Terraform resources |
 |---|---:|
 | DynamoDB | 3 |
-| IAM roles and inline policies | 7 |
+| IAM roles and inline policies | 9 |
+| Lambda functions | 2 |
+| CloudWatch log groups | 2 |
 | S3 infrastructure | 6 |
 | SQS infrastructure | 3 |
-| Total | 19 |
+| Total | 25 |
 
-Terraform validation passed with no detected drift.
-Temporary diagnostic Lambda functions have been removed.
+E1.21 matched 25 managed addresses in the E1 root with its state. This excludes separate recovery stacks.
 
 ## DynamoDB
 
@@ -196,12 +231,10 @@ be committed to GitHub.
 
 ## Remaining deployment gates
 
-- Lambda dependency locking and ARM64 packaging
-- CloudWatch logging configuration
-- Permanent Lambda deployment
+- Worker logging and RC8 image provenance review
 - API Gateway and Cognito integration
 - Live JWT and owner authorization tests
-- RC7 inference container build and security validation
+- RC8 residual risk review and Fargate guard validation
 - ECS networking, execution roles and task definitions
 - Dispatcher and worker runtime IAM verification
 - Live DLQ redrive and concurrency testing
@@ -220,7 +253,19 @@ before runtime activation.
 Phase 7.5: Database infrastructure validated.
 Phase 7.6.1-3: Runtime diagnostics and data infrastructure validated.
 Phase 7.6.4: Source integration and local validation passed.
-Phase 7.6.5: Lambda dependency packaging pending.
+E1.21 verified the deployed Lambda RC1 hashes. E1.22 is offline only.
 
 Production readiness: NOT ESTABLISHED.
 Physical terrain risk validation: NOT ESTABLISHED.
+
+## E1.48 • Terraform review under HOLD
+
+Retain both cloud_candidate and single_job_hold from the private E1.45 input. Dropping either can propose removal of existing infrastructure. The [activation module](activation/README.md) uses the E1.47 observer alongside the root API and dispatcher. All three require pinned ZIP digests. Concurrency remains zero, the API endpoint stays disabled and the observer rule stays disabled. No deployment, admission or automatic dispatcher trigger is included.
+
+Run the local mock checks before a read-only plan. Never apply synthetic IDs. Inspect the saved plan privately and verify state version, hashes and runtime guards again before any separately authorized change. To prepare rollback, restore the E1.42 digests, paths and release metadata while retaining both input objects. Review a fresh plan against current state.
+
+## E1.51 · Gateway preparation
+
+Keep both E1.50 input objects. The default gateway_phase is hold. Staged and open are separate review scenarios. The staged configuration creates a deployment and assigns it to the existing default stage with the execute-api endpoint disabled. The open configuration additionally enables the regional endpoint. Both retain JWT protection on all nine routes, the existing four job permissions, manual stage deployment and all Lambda locks. Neither authorizes a job. Review routes lack Lambda invocation grants. Do not send test requests to the locked API.
+
+Each preview is relative to the initial HOLD state. Replan after each authorized change. The trigger includes the endpoint flag, so moving between staged and open can replace a deployment. To close an already open gateway, plan staged first, verify the endpoint is disabled and keep the deployment until a separate removal plan has been reviewed. Protect the state and preserve the original inputs. Do not assume that clearing deployment_id detaches an existing stage.

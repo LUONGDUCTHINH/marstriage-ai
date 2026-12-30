@@ -28,13 +28,17 @@ def evidence():
 
 
 def panel(source, saved, live):
-    links = ""
+    links = '<a href="/architecture.svg" target="_blank" rel="noopener">Sơ đồ kiến trúc ↗</a>'
     if saved:
-        links = '<a href="/E1.59.html" target="_blank" rel="noopener">Xem kết quả AWS đã lưu ↗</a><span>Sydney · 13 tệp · Ảnh mẫu E1.59</span>'
+        links += '<a href="/E1.59.html" target="_blank" rel="noopener">Kết quả AWS đã lưu ↗</a><span>Ảnh mới được xử lý trên máy</span>'
     if live:
         links += '<a href="/aws">Đăng nhập để phân tích trên AWS</a>'
     else:
-        links += "<span>AWS HOLD · Ảnh mới chỉ xử lý trên máy</span>"
+        links += (
+            "<span>Sydney · 13 tệp · Ảnh mẫu E1.59</span>"
+            if saved
+            else "<span>Chạy trên CPU</span>"
+        )
     return source.replace(
         '<div id="choose">',
         '<div id="evidence">'

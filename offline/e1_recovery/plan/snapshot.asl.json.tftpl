@@ -1,0 +1,64 @@
+{
+  "StartAt": "ReadLimit",
+  "TimeoutSeconds": 45,
+  "States": {
+    "ReadLimit": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::aws-sdk:lambda:getFunctionConcurrency",
+      "Parameters": {
+        "FunctionName": "arn:aws:lambda:ap-southeast-2:${account}:function:marstriage-ai-e1-dev-batch-a-isolated"
+      },
+      "TimeoutSeconds": 10,
+      "Catch": [{"ErrorEquals": ["States.ALL"], "Next": "Alert"}],
+      "Next": "Locked"
+    },
+    "Locked": {
+      "Type": "Choice",
+      "Choices": [{"And": [
+        {"Variable": "$.ReservedConcurrentExecutions", "IsPresent": true},
+        {"Variable": "$.ReservedConcurrentExecutions", "NumericEquals": 0}
+      ], "Next": "ReadSchedule"}],
+      "Default": "Alert"
+    },
+    "ReadSchedule": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::aws-sdk:scheduler:getSchedule",
+      "Parameters": {
+        "GroupName": "marstriage-ai-e1-dev-batch-a-isolated-group",
+        "Name": "marstriage-ai-e1-dev-batch-a-isolated-relock"
+      },
+      "TimeoutSeconds": 10,
+      "Catch": [{"ErrorEquals": ["States.ALL"], "Next": "Alert"}],
+      "Next": "Baseline"
+    },
+    "Baseline": {
+      "Type": "Choice",
+      "Choices": [{"And": [
+        {"Variable": "$.State", "IsPresent": true},
+        {"Variable": "$.State", "StringEquals": "DISABLED"},
+        {"Variable": "$.Target.Arn", "IsPresent": true},
+        {"Variable": "$.Target.Arn", "StringEquals": "arn:aws:scheduler:::aws-sdk:lambda:putFunctionConcurrency"},
+        {"Variable": "$.Target.RoleArn", "IsPresent": true},
+        {"Variable": "$.Target.RoleArn", "StringEquals": "arn:aws:iam::${account}:role/marstriage-ai-e1-dev-batch-a-isolated-scheduler"},
+        {"Variable": "$.Target.Input", "IsPresent": true},
+        {"Variable": "$.Target.Input", "StringEquals": "{\"FunctionName\":\"arn:aws:lambda:ap-southeast-2:${account}:function:marstriage-ai-e1-dev-batch-a-isolated\",\"ReservedConcurrentExecutions\":0}"},
+        {"Variable": "$.Target.RetryPolicy.MaximumRetryAttempts", "IsPresent": true},
+        {"Variable": "$.Target.RetryPolicy.MaximumRetryAttempts", "NumericEquals": 0},
+        {"Variable": "$.Target.RetryPolicy.MaximumEventAgeInSeconds", "IsPresent": true},
+        {"Variable": "$.Target.RetryPolicy.MaximumEventAgeInSeconds", "NumericEquals": 60}
+      ], "Next": "Observed"}],
+      "Default": "Alert"
+    },
+    "Observed": {"Type": "Pass", "Result": "HOLD_SNAPSHOT_ONLY", "End": true},
+    "Alert": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::sns:publish",
+      "Parameters": {"TopicArn": "${topic}", "Message": "A01 HOLD - snapshot mismatch or read failure. Investigate."},
+      "TimeoutSeconds": 10,
+      "Catch": [{"ErrorEquals": ["States.ALL"], "Next": "NoReceipt"}],
+      "Next": "Incident"
+    },
+    "Incident": {"Type": "Fail", "Error": "HoldIncident"},
+    "NoReceipt": {"Type": "Fail", "Error": "PublishUnconfirmed"}
+  }
+}
