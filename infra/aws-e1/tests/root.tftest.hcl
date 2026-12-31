@@ -194,3 +194,61 @@ run "reject_demo_without_pin" {
   variables { demo_window_job = "33333333333333333333333333333333" }
   expect_failures = [var.demo_window_job]
 }
+
+run "on_demand_staged" {
+  command = plan
+  variables {
+    on_demand       = "staged"
+    gateway_phase   = "open"
+    single_job_hold = { job = "33333333333333333333333333333333", owner_digest = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }
+    cloud_candidate = {
+      pool_id             = "ap-southeast-2_offline"
+      client_id           = "offlineclient"
+      subnet              = "subnet-00000000"
+      security_group      = "sg-00000000"
+      rc8_manifest_digest = "sha256:037cd282c5a419472a2d7c8eeb89d7c2d7aa468ebedf6e7507cf47845bbc8a85"
+    }
+  }
+
+  assert {
+    condition = (
+      aws_lambda_function.api.handler == "demand_api.handler" &&
+      aws_lambda_function.dispatcher.handler == "demand_runtime.worker" &&
+      aws_lambda_function.api.reserved_concurrent_executions == 0 &&
+      aws_lambda_function.dispatcher.reserved_concurrent_executions == 0 &&
+      aws_lambda_function.api.environment[0].variables.ON_DEMAND == "false" &&
+      aws_lambda_function.dispatcher.environment[0].variables.ON_DEMAND == "false" &&
+      aws_lambda_function.dispatcher.timeout == 900
+    )
+    error_message = "Incorrect root admission mode."
+  }
+}
+
+run "on_demand_enabled" {
+  command = plan
+  variables {
+    on_demand       = "enabled"
+    gateway_phase   = "open"
+    single_job_hold = { job = "33333333333333333333333333333333", owner_digest = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }
+    cloud_candidate = {
+      pool_id             = "ap-southeast-2_offline"
+      client_id           = "offlineclient"
+      subnet              = "subnet-00000000"
+      security_group      = "sg-00000000"
+      rc8_manifest_digest = "sha256:037cd282c5a419472a2d7c8eeb89d7c2d7aa468ebedf6e7507cf47845bbc8a85"
+    }
+  }
+
+  assert {
+    condition = (
+      aws_lambda_function.api.handler == "demand_api.handler" &&
+      aws_lambda_function.dispatcher.handler == "demand_runtime.worker" &&
+      aws_lambda_function.api.reserved_concurrent_executions == 1 &&
+      aws_lambda_function.dispatcher.reserved_concurrent_executions == 1 &&
+      aws_lambda_function.api.environment[0].variables.ON_DEMAND == "true" &&
+      aws_lambda_function.dispatcher.environment[0].variables.ON_DEMAND == "true" &&
+      aws_lambda_function.dispatcher.timeout == 900
+    )
+    error_message = "Incorrect root admission mode."
+  }
+}

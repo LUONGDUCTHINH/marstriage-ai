@@ -13,7 +13,7 @@ function awsJob({apiOrigin,bucketOrigin,token,send,pause,progress,receipt,now=()
     return response;
   };
   async function api(path,payload){
-    const access=token();
+    const access=await token();
     requireValid(typeof access==='string' && /^[-A-Za-z0-9._]+$/.test(access),'Thiếu phiên truy cập.');
     const headers={Authorization:'Bearer '+access};
     if(payload)headers['Content-Type']='application/json';

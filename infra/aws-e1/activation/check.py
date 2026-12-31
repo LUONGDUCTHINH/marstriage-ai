@@ -12,6 +12,7 @@ with tempfile.TemporaryDirectory() as temp:
     shutil.copy(here / "main.tf", root)
     shutil.copy(here.parents[2] / "artifacts/e1_47/observer.zip", root)
     shutil.copy(here.parent / ".terraform.lock.hcl", root)
+    shutil.copyfile(here.parents[2] / "artifacts/e1_73/observer.zip", root / "e173.zip")
     test = here / "tests/hold.tftest.hcl"
     if 'mock_provider "aws"' not in test.read_text() or test.read_text().count(
         "command = plan"

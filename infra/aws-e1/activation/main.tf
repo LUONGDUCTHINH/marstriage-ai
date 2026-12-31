@@ -41,23 +41,27 @@ variable "preview" {
   }
 }
 locals {
-  account   = try(var.wiring.account, "000000000000")
-  region    = "ap-southeast-2"
-  name      = "marstriage-ai-e1-dev"
-  api       = try(var.wiring.api, "offline123")
-  ecs       = "arn:aws:ecs:${local.region}:${local.account}"
-  cluster   = "${local.ecs}:cluster/${local.name}"
-  revision  = "${local.ecs}:task-definition/${local.name}-queue-worker:1"
-  table     = "arn:aws:dynamodb:${local.region}:${local.account}:table/${local.name}"
-  candidate = var.preview == null ? {} : { one = var.preview }
-  jobs      = { create = "POST/web/jobs", complete = "POST/web/jobs/*/complete-upload", status = "GET/web/jobs/*", results = "GET/web/jobs/*/results" }
+  account     = try(var.wiring.account, "000000000000")
+  region      = "ap-southeast-2"
+  name        = "marstriage-ai-e1-dev"
+  api         = try(var.wiring.api, "offline123")
+  ecs         = "arn:aws:ecs:${local.region}:${local.account}"
+  cluster     = "${local.ecs}:cluster/${local.name}"
+  revision    = "${local.ecs}:task-definition/${local.name}-queue-worker:1"
+  table       = "arn:aws:dynamodb:${local.region}:${local.account}:table/${local.name}"
+  candidate   = var.preview == null ? {} : { one = var.preview }
+  jobs        = { create = "POST/web/jobs", complete = "POST/web/jobs/*/complete-upload", status = "GET/web/jobs/*", results = "GET/web/jobs/*/results" }
+  demand      = var.on_demand != "off"
+  running     = var.demo_window || var.on_demand == "enabled"
+  job_pattern = local.demand ? "e173${join("", [for i in range(28) : "?"])}" : try(var.preview.job, "HOLD")
+  match_tag   = local.demand ? "StringLike" : "StringEquals"
   grants = [
-    { Effect = "Allow", Action = "ecs:RunTask", Resource = local.revision, Condition = { ArnEquals = { "ecs:cluster" = local.cluster }, StringEquals = { "aws:RequestTag/e1-job" = try(var.preview.job, "HOLD") } } },
+    { Effect = "Allow", Action = "ecs:RunTask", Resource = local.revision, Condition = { ArnEquals = { "ecs:cluster" = local.cluster }, (local.match_tag) = { "aws:RequestTag/e1-job" = local.job_pattern } } },
     { Effect = "Allow", Action = "ecs:ListTasks", Resource = "*", Condition = { ArnEquals = { "ecs:cluster" = local.cluster } } },
     { Effect = "Allow", Action = "ecs:DescribeTasks", Resource = "${local.ecs}:task/${local.name}/*" },
     { Effect = "Allow", Action = "iam:PassRole", Resource = [for role in ["worker-task", "worker-execution"] : "arn:aws:iam::${local.account}:role/${local.name}-${role}"], Condition = { StringEquals = { "iam:PassedToService" = "ecs-tasks.amazonaws.com" } } },
-    { Effect = "Allow", Action = "ecs:StopTask", Resource = "${local.ecs}:task/${local.name}/*", Condition = { StringEquals = { "aws:ResourceTag/e1-job" = try(var.preview.job, "HOLD") } } },
-    { Effect = "Allow", Action = "ecs:TagResource", Resource = "${local.ecs}:task/${local.name}/*", Condition = { StringEquals = { "ecs:CreateAction" = "RunTask", "aws:RequestTag/e1-job" = try(var.preview.job, "HOLD") } } },
+    { Effect = "Allow", Action = "ecs:StopTask", Resource = "${local.ecs}:task/${local.name}/*", Condition = { (local.match_tag) = { "aws:ResourceTag/e1-job" = local.job_pattern } } },
+    { Effect = "Allow", Action = "ecs:TagResource", Resource = "${local.ecs}:task/${local.name}/*", Condition = { (local.match_tag) = { "ecs:CreateAction" = "RunTask", "aws:RequestTag/e1-job" = local.job_pattern } } },
     { Effect = "Deny", Action = ["dynamodb:Scan", "dynamodb:UpdateItem"], Resource = "${local.table}-jobs" },
     { Effect = "Deny", Action = "dynamodb:UpdateItem", Resource = "${local.table}-dispatch-control", Condition = { Null = { "dynamodb:LeadingKeys" = "true" } } },
     { Effect = "Deny", Action = "dynamodb:UpdateItem", Resource = "${local.table}-dispatch-control", Condition = { "ForAnyValue:StringNotEquals" = { "dynamodb:LeadingKeys" = ["e1-single"] } } }
@@ -97,14 +101,14 @@ resource "aws_lambda_permission" "job" {
   principal      = "apigateway.amazonaws.com"
   function_name  = "${local.name}-review-api"
   source_account = local.account
-  source_arn     = "arn:aws:execute-api:${local.region}:${local.account}:${local.api}/$default/${replace(each.value, "*", var.preview.job)}"
+  source_arn     = "arn:aws:execute-api:${local.region}:${local.account}:${local.api}/$default/${replace(each.value, "*", local.demand ? "*" : local.job_pattern)}"
 }
 resource "aws_iam_role_policy" "dispatch" {
   for_each = local.candidate
   name     = "single-dispatch"
   role     = "${local.name}-dispatcher"
   policy = jsonencode({ Version = "2012-10-17", Statement = concat(local.grants, [
-    { Effect = "Allow", Action = "dynamodb:GetItem", Resource = "${local.table}-jobs", Condition = { "ForAllValues:StringEquals" = { "dynamodb:LeadingKeys" = [each.value.job] }, Null = { "dynamodb:LeadingKeys" = "false" } } }
+    { Effect = "Allow", Action = "dynamodb:GetItem", Resource = "${local.table}-jobs", Condition = { ("ForAllValues:${local.match_tag}") = { "dynamodb:LeadingKeys" = [local.job_pattern] }, Null = { "dynamodb:LeadingKeys" = "false" } } }
   ]) })
 }
 # Prevent a stale SQS message from claiming any other job through the existing role.
@@ -113,23 +117,23 @@ resource "aws_iam_role_policy" "pin" {
   name     = "single-job-pin"
   role     = "${local.name}-${each.key}"
   policy = jsonencode({ Version = "2012-10-17", Statement = [
-    { Effect = "Deny", Action = ["dynamodb:GetItem", "dynamodb:UpdateItem", "dynamodb:PutItem"], Resource = "${local.table}-jobs", Condition = { "ForAnyValue:StringNotEquals" = { "dynamodb:LeadingKeys" = [var.preview.job] } } },
+    { Effect = "Deny", Action = ["dynamodb:GetItem", "dynamodb:UpdateItem", "dynamodb:PutItem"], Resource = "${local.table}-jobs", Condition = { (local.demand ? "ForAnyValue:StringNotLike" : "ForAnyValue:StringNotEquals") = { "dynamodb:LeadingKeys" = [local.job_pattern] } } },
     { Effect = "Deny", Action = ["dynamodb:GetItem", "dynamodb:UpdateItem", "dynamodb:PutItem"], Resource = "${local.table}-jobs", Condition = { Null = { "dynamodb:LeadingKeys" = "true" } } }
   ] })
 }
 output "patch" {
   value = { for k, v in local.candidate : k => {
     frontend = { approvedJob = v.job }
-    api = { handler = "single_api.handler", reserved_concurrent_executions = var.demo_window ? 1 : 0, environment_patch = {
+    api = { handler = local.demand ? "demand_api.handler" : "single_api.handler", reserved_concurrent_executions = local.running ? 1 : 0, environment_patch = merge(local.demand ? { ON_DEMAND = tostring(local.running) } : {}, {
       SINGLE_API_ENABLED   = tostring(var.demo_window), APPROVED_JOB = v.job, OWNER_DIGEST = v.owner_digest,
       COGNITO_ISSUER       = try(var.wiring.handoff.api_environment_patch.COGNITO_ISSUER, "https://cognito-idp.ap-southeast-2.amazonaws.com/ap-southeast-2_offline")
       COGNITO_CLIENT_ID    = try(var.wiring.handoff.api_environment_patch.COGNITO_CLIENT_ID, "offline")
       REVIEWER_OWNERS_JSON = "[]"
-    } }
-    dispatcher = { handler = "controlled.handler", timeout = 780, reserved_concurrent_executions = var.demo_window ? 1 : 0, environment_patch = {
+    }) }
+    dispatcher = { handler = local.demand ? "demand_runtime.worker" : "controlled.handler", timeout = local.demand ? 900 : 780, reserved_concurrent_executions = local.running ? 1 : 0, environment_patch = merge(local.demand ? { ON_DEMAND = tostring(local.running) } : {}, {
       DISPATCH_ENABLED = tostring(var.demo_window), APPROVED_JOB = v.job, OWNER_DIGEST = v.owner_digest, EXPECTED_ACCOUNT_ID = local.account,
       DISPATCH_CONFIG  = try(var.wiring.handoff.dispatcher_environment_patch.DISPATCH_CONFIG, "{}")
-    } }
+    }) }
   } }
 }
 
@@ -169,20 +173,20 @@ resource "aws_lambda_function" "watch" {
   for_each                       = local.candidate
   function_name                  = local.watcher
   role                           = local.watch_role
-  handler                        = "emergency.handler"
+  handler                        = local.demand ? "demand_runtime.watch" : "emergency.handler"
   runtime                        = "python3.13"
   architectures                  = ["arm64"]
   filename                       = try(var.wiring.observer_zip, "observer.zip")
   source_code_hash               = filebase64sha256(try(var.wiring.observer_zip, "observer.zip"))
   timeout                        = 180
   memory_size                    = 128
-  reserved_concurrent_executions = var.demo_window ? 1 : 0
+  reserved_concurrent_executions = local.running ? 1 : 0
   environment {
-    variables = { WATCH_ENABLED = tostring(var.demo_window), EXPECTED_ACCOUNT_ID = local.account, APPROVED_JOB = each.value.job }
+    variables = { WATCH_ENABLED = tostring(local.running), EXPECTED_ACCOUNT_ID = local.account, APPROVED_JOB = each.value.job }
   }
   lifecycle {
     precondition {
-      condition     = var.wiring == null ? true : filesha256(var.wiring.observer_zip) == "96b79ab45ed5b40b8df22bf4bd386fe3e9f2093e0d473e5ac01f2bc39b4f33f6" && jsondecode(var.wiring.handoff.dispatcher_environment_patch.DISPATCH_CONFIG).task_definition == local.revision
+      condition     = var.wiring == null ? true : filesha256(var.wiring.observer_zip) == (local.demand ? "9f75080795d81c031085088c6cbe6a9a41e7a4ac9e22b7adf70725408e793acc" : "96b79ab45ed5b40b8df22bf4bd386fe3e9f2093e0d473e5ac01f2bc39b4f33f6") && jsondecode(var.wiring.handoff.dispatcher_environment_patch.DISPATCH_CONFIG).task_definition == local.revision
       error_message = "Require the pinned E1.47 observer and RC8 revision 1."
     }
   }
@@ -192,13 +196,13 @@ resource "aws_cloudwatch_event_rule" "watch" {
   for_each            = local.candidate
   name                = local.watcher
   schedule_expression = "rate(1 minute)"
-  state               = var.demo_window ? "ENABLED" : "DISABLED"
+  state               = local.running ? "ENABLED" : "DISABLED"
 }
 resource "aws_cloudwatch_event_target" "watch" {
   for_each   = local.candidate
   rule       = aws_cloudwatch_event_rule.watch[each.key].name
   arn        = local.watch_arn
-  input      = jsonencode({ watch = each.value.job })
+  input      = jsonencode({ watch = local.demand ? "e173" : each.value.job })
   depends_on = [aws_lambda_function.watch]
 }
 resource "aws_lambda_permission" "watch" {
@@ -209,4 +213,29 @@ resource "aws_lambda_permission" "watch" {
   action         = "lambda:InvokeFunction"
   source_account = local.account
   source_arn     = local.rule_arn
+}
+
+variable "on_demand" {
+  type     = string
+  default  = "off"
+  nullable = false
+  validation {
+    condition     = var.on_demand == "off" || (contains(["enabled", "staged"], var.on_demand) && !var.demo_window && var.preview != null && var.wiring != null && var.deployment_id != null)
+    error_message = "On-demand and one-shot windows are mutually exclusive."
+  }
+}
+
+resource "aws_iam_role_policy" "admit" {
+  count = local.demand ? 1 : 0
+  name  = "e173-admission"
+  role  = "${local.name}-review-api"
+  policy = jsonencode({ Version = "2012-10-17", Statement = [
+    { Effect = "Allow", Action = "dynamodb:GetItem", Resource = "${local.table}-dispatch-control", Condition = {
+    "ForAllValues:StringLike" = { "dynamodb:LeadingKeys" = ["e1-single", "e173-day-????-??-??"] }, Null = { "dynamodb:LeadingKeys" = "false" } } },
+    { Effect = "Allow", Action = "lambda:InvokeFunction", Resource = "arn:aws:lambda:${local.region}:${local.account}:function:${local.name}-dispatcher" },
+    { Effect = "Allow", Action = "dynamodb:PutItem", Resource = "${local.table}-dispatch-control", Condition = {
+    "ForAllValues:StringEquals" = { "dynamodb:LeadingKeys" = ["e1-single"] }, Null = { "dynamodb:LeadingKeys" = "false" } } },
+    { Effect = "Allow", Action = "dynamodb:UpdateItem", Resource = "${local.table}-dispatch-control", Condition = {
+    "ForAllValues:StringLike" = { "dynamodb:LeadingKeys" = ["e173-day-????-??-??"] }, Null = { "dynamodb:LeadingKeys" = "false" } } }
+  ] })
 }

@@ -8,10 +8,10 @@ function cognitoSession({issuerOrigin,clientId,frontendOrigin,controllerReceipt}
   const encode=data=>btoa(String.fromCharCode(...new Uint8Array(data)))
     .replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
   const random=()=>encode(crypto.getRandomValues(new Uint8Array(32)));
-  let access='', expires=0;
+  let access='', refresh='', expires=0;
   function clear(){
     sessionStorage.removeItem(key);
-    access='';
+    access=refresh='';
     expires=0;
   }
   async function login(stage){
@@ -50,6 +50,7 @@ function cognitoSession({issuerOrigin,clientId,frontendOrigin,controllerReceipt}
       data.expires_in>30 && data.expires_in<=86400 &&
       (data.scope===undefined || data.scope.split(' ').includes(scope)));
     // API Gateway and the guarded handler verify the access token and claims.
+    refresh=data.refresh_token || '';
     access=data.access_token;
     expires=Date.now()+(data.expires_in-30)*1000;
     return {state:saved.state,draft:saved.draft};
@@ -58,9 +59,25 @@ function cognitoSession({issuerOrigin,clientId,frontendOrigin,controllerReceipt}
     if(Date.now()>=expires)clear();
     return expires-Date.now()>=minimum?access:'';
   }
+  async function current(){
+    if(expires-Date.now()>45000)return access;
+    requireValid(refresh && access);
+    const res=await fetch(issuerOrigin+'/oauth2/token',{method:'POST',credentials:'omit',
+      redirect:'error',cache:'no-store',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000),
+      body:new URLSearchParams({grant_type:'refresh_token',refresh_token:refresh,client_id:clientId})});
+    requireValid(res.ok && !res.redirected);
+    const data=await res.json();
+    requireValid(data.token_type?.toLowerCase()==='bearer' && typeof data.access_token==='string' &&
+      /^[a-zA-Z0-9._-]+$/.test(data.access_token) && Number.isInteger(data.expires_in) &&
+      data.expires_in>75 && data.expires_in<=86400);
+    refresh=data.refresh_token || refresh;
+    expires=Date.now()+(data.expires_in-30)*1000;
+    access=data.access_token;
+    return access;
+  }
   function logout(){
     clear();
     location.replace(issuerOrigin+'/logout?'+new URLSearchParams({client_id:clientId,logout_uri:frontendOrigin+'/'}));
   }
-  return {login,finish,token,logout};
+  return {login,finish,token,logout,current};
 }

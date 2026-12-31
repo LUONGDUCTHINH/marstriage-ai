@@ -171,7 +171,7 @@ class Handler(server.Handler):
         return self.reply(404)
 
 
-def serve(cfg=None, pipe=None, open_browser=False):
+def serve(cfg=None, pipe=None, open_browser=False, *, demand=False):
     server.seal()
     import history
 
@@ -191,7 +191,20 @@ def serve(cfg=None, pipe=None, open_browser=False):
         local = server.page(True, "/E1.59.html" in httpd.saved).decode()
         httpd.local_hold = layout(local, False, "HOLD").encode()
         httpd.window_open = lambda: False
-        if cfg is not None:
+        if demand:
+            if cfg is not None or pipe is not None:
+                raise ValueError("Conflicting modes")
+            from candidate import configuration
+
+            settings = configuration()
+            settings.pop("approvedJob")
+            settings["runtime"] = "ON_DEMAND"
+            httpd.active_page = layout(
+                build(settings, window=True, demand=True), True, "On-demand"
+            ).encode()
+            httpd.local_open = layout(local, False, "On-demand").encode()
+            httpd.window_open = lambda: True
+        elif cfg is not None:
             if (
                 pipe is None
                 or cfg["runtime"] != "ONE_JOB"
@@ -227,7 +240,12 @@ def serve(cfg=None, pipe=None, open_browser=False):
             ).encode()
             httpd.claim = claim
             httpd.window_open = available
-        print("E1.62", ORIGIN, "HOLD" if cfg is None else "ONE_JOB", flush=True)
+        print(
+            "E1.62",
+            ORIGIN,
+            "ON_DEMAND" if demand else "HOLD" if cfg is None else "ONE_JOB",
+            flush=True,
+        )
         if open_browser:
             subprocess.run(["/usr/bin/open", ORIGIN], check=False)
         try:

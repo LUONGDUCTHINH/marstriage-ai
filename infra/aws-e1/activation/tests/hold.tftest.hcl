@@ -47,3 +47,37 @@ run "invalid" {
   }
   expect_failures = [var.preview]
 }
+
+run "demand_staged" {
+  command = plan
+  variables {
+    on_demand     = "staged"
+    deployment_id = "mock"
+    preview       = { job = "33333333333333333333333333333333", owner_digest = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }
+    wiring = { account = "000000000000", api = "offline123", observer_zip = "e173.zip", handoff = {
+      api_environment_patch        = { COGNITO_ISSUER = "mock", COGNITO_CLIENT_ID = "mock" }
+      dispatcher_environment_patch = { DISPATCH_CONFIG = jsonencode({ task_definition = "arn:aws:ecs:ap-southeast-2:000000000000:task-definition/marstriage-ai-e1-dev-queue-worker:1" }) }
+    } }
+  }
+  assert {
+    condition     = output.patch.one.api.handler == "demand_api.handler" && output.patch.one.dispatcher.handler == "demand_runtime.worker" && output.patch.one.dispatcher.timeout == 900 && output.patch.one.api.environment_patch.ON_DEMAND == "false" && output.patch.one.dispatcher.reserved_concurrent_executions == 0 && aws_lambda_function.watch["one"].reserved_concurrent_executions == 0 && aws_cloudwatch_event_rule.watch["one"].state == "DISABLED" && length(aws_iam_role_policy.admit) == 1 && length(aws_lambda_permission.job) == 4
+    error_message = "Unexpected demand activation."
+  }
+}
+
+run "demand_enabled" {
+  command = plan
+  variables {
+    on_demand     = "enabled"
+    deployment_id = "mock"
+    preview       = { job = "33333333333333333333333333333333", owner_digest = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }
+    wiring = { account = "000000000000", api = "offline123", observer_zip = "e173.zip", handoff = {
+      api_environment_patch        = { COGNITO_ISSUER = "mock", COGNITO_CLIENT_ID = "mock" }
+      dispatcher_environment_patch = { DISPATCH_CONFIG = jsonencode({ task_definition = "arn:aws:ecs:ap-southeast-2:000000000000:task-definition/marstriage-ai-e1-dev-queue-worker:1" }) }
+    } }
+  }
+  assert {
+    condition     = output.patch.one.api.handler == "demand_api.handler" && output.patch.one.dispatcher.handler == "demand_runtime.worker" && output.patch.one.dispatcher.timeout == 900 && output.patch.one.api.environment_patch.ON_DEMAND == "true" && output.patch.one.dispatcher.reserved_concurrent_executions == 1 && aws_lambda_function.watch["one"].reserved_concurrent_executions == 1 && aws_cloudwatch_event_rule.watch["one"].state == "ENABLED" && length(aws_iam_role_policy.admit) == 1 && length(aws_lambda_permission.job) == 4
+    error_message = "Unexpected demand activation."
+  }
+}

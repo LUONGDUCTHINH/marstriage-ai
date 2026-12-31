@@ -164,6 +164,10 @@ def check(tmp):
     (tmp / archives).mkdir(parents=True)
     for component in ("api", "dispatcher", "observer"):
         shutil.copy(REPO / archives / (component + ".zip"), tmp / archives)
+    demand = Path("artifacts/e1_73")
+    (tmp / demand).mkdir(parents=True)
+    for component in ("api", "dispatcher", "observer"):
+        shutil.copy(REPO / demand / (component + ".zip"), tmp / demand)
     (tmp / DIST).mkdir(parents=True)
     for name in ("e1-api-arm64-rc1.zip", "e1-dispatcher-arm64-rc1.zip"):
         shutil.copy(REPO / DIST / name, tmp / DIST)

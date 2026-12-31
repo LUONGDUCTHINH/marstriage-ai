@@ -2,11 +2,21 @@
 
 **Martian terrain segmentation, uncertainty estimation and human-in-the-loop review**
 
-**Research candidate · Local CPU inference and human review available · AWS runtime HOLD**
+**[Open the E1.74 production demo](https://d26odsqopteic0.cloudfront.net/)** · AWS Sydney · Local CPU demo available
 
 A rover image can contain thousands of uncertain pixels. MARSTRIAGE-AI groups those pixels into four terrain classes and gives each image a review score. A reviewer can inspect the prediction, correct a region and export the original mask, the correction and a record linking them to the input.
 
 [Portfolio case study](docs/portfolio/README.md) · [Demo script](docs/portfolio/DEMO.md) · [Local CPU viewer](frontend/e1-offline/local/README.md) · [Model card](services/research_v1/inference/bundle/MODEL_CARD.md)
+
+## Try the AWS demo
+
+1. Open [MarsTriage AI on CloudFront](https://d26odsqopteic0.cloudfront.net/) and select **Chọn ảnh**. Use a non-sensitive PNG or JPEG up to 10 MiB.
+2. Select **Đăng nhập AWS Cognito** and sign in with an authorized application account. Anyone can open the page. Running inference requires permission.
+3. Select **Phân tích AI** once and keep the tab open. When the page confirms **13/13**, inspect the overlay or expand **Tải kết quả** to download individual files.
+
+The demo shares one concurrent Fargate task and 10 admissions per day across all users. The daily quota resets at midnight in Vietnam (UTC+7). Each task has a 12-minute time budget. If the page loses track of a job, keep its ID and check the status with the operator before submitting again.
+
+In the E1.74 live test, the browser displayed all 13 verified files for a 1024 × 1024 image. The task exited with code 0 on the first attempt. This single run verifies the demo flow only. Use the local viewer for manual corrections.
 
 ## Run the offline demo
 
@@ -19,7 +29,7 @@ A rover image can contain thousands of uncertain pixels. MARSTRIAGE-AI groups th
 
 Open the printed loopback address. Select **Thử ảnh tổng hợp** to run the model on the local example, or choose a square PNG or JPEG up to 10 MiB and 4096 pixels per side. Export the history and masks before reloading. Press Control+C in Terminal to stop the server.
 
-This research prototype supports interpretation of imagery. Terrain concern is illustrative and cannot establish traversability or physical safety. Cloud execution remains on hold.
+This research prototype supports interpretation of imagery. Terrain concern is illustrative and cannot establish traversability or physical safety.
 
 ## Research objectives
 
@@ -69,30 +79,30 @@ See the [model card](services/research_v1/inference/bundle/MODEL_CARD.md) for li
 
 ## System architecture
 
-The [local architecture and evidence](docs/portfolio/README.md#three-execution-paths) separate the browser demo, CPU viewer and simulated backend regression. The diagram below shows the **target AWS design**. Selected infrastructure exists. End-to-end cloud acceptance remains pending.
+The [local architecture and evidence](docs/portfolio/README.md#three-execution-paths) separate the browser demo, CPU viewer and simulated backend regression. The diagram shows the deployed E1.74 demo. CloudFront serves the frontend from a private S3 bucket. The browser transfers images and results directly to a separate artifacts bucket using signed URLs.
 
 ```mermaid
 flowchart TD
-    U[Web client / review dashboard] --> C[Cognito authentication]
-    U --> A[API Gateway]
-    C -. JWT authorization .-> A
-    A --> L[Lambda job and review API]
-    L --> J[(DynamoDB job state)]
-    L --> S[(Versioned S3 input)]
-    U -. Presigned upload .-> S
-    J --> D[Job dispatcher]
-    D --> Q[SQS]
-    Q --> W[ECS Fargate ARM64 worker]
-    W --> M[SegFormer-B0 E1 inference]
-    M --> O[(Versioned S3 outputs)]
-    W --> J
-    O --> L
-    L --> R[(DynamoDB review state and audit)]
-    L --> X[(Separate versioned correction masks)]
-    L --> U
+    U[Browser] --> CF[CloudFront]
+    CF -->|Origin access control| B[(Private S3 frontend)]
+    U <-->|PKCE| C[Cognito]
+    U <-->|JWT and job status| A[API Gateway]
+    A --> L[Review API Lambda]
+    L <-->|Job and quota| J[(DynamoDB)]
+    L -->|Verify upload| S[(Versioned S3 artifacts)]
+    U <-->|Signed PUT and GET| S
+    L -->|Asynchronous invoke| D[Dispatcher Lambda]
+    D -->|Send job ID| Q[SQS]
+    D -->|RunTask| W[ECS Fargate ARM64 worker]
+    Q -->|Job ID| W
+    E[Private ECR] -->|SegFormer-B0 image| W
+    W <-->|Input and results| S
+    W -->|Status| J
+    T[EventBridge schedule] --> O[Observer Lambda]
+    O -. Stop at deadline .-> W
 ```
 
-The research implementation is isolated in `services/research_v1/`. The existing inference, job API and dispatcher directories are retained. The candidate worker and API require a reviewed deployment configuration and integration before staging.
+See [frontend infrastructure](infra/aws-web/main.tf) and [on-demand controls](services/research_v1/ondemand/README.md). The hosted demo works without a local checkout. Rebuilding it requires private deployment inputs and the operator's environment.
 
 ### Inference and review
 
@@ -251,13 +261,13 @@ Run the combined offline regression in the prepared Python 3.13 project environm
 .venv/bin/python -IB offline/check_ci.py
 ```
 
-The runner configures synthetic identity values, loads the Notebook 26 review fixture and requires the private local model. See [offline CI prerequisites](docs/operations/README.md#offline-e1-regression) for running a restored copy. Cloud runtime remains on HOLD.
+The runner configures synthetic identity values, loads the Notebook 26 review fixture and requires the private local model. See [offline CI prerequisites](docs/operations/README.md#offline-e1-regression) for running a restored copy.
 
 ## Deployment readiness
 
-AWS application runtime remains **HOLD**. The isolated A01 attempt remains incomplete and consumed. Its post-remediation retest is deferred. Runtime KMS behavior, delayed writes and independent recovery remain unresolved. No demo step grants cloud execution authority.
+The E1.74 research demo uses on-demand inference. Terraform defaults to disabled inference for new deployments. The isolated A01 attempt remains incomplete and consumed. Its post-remediation retest is deferred. Runtime KMS behavior, delayed writes and independent recovery remain unresolved. No demo step grants cloud execution authority.
 
-Before any production release, review the following areas.
+Before expanding access beyond the controlled demo, review the following areas.
 
 - Reconfirm the target Linux ARM64 build, locked dependencies and base image for the exact release.
 - Container CVE and SBOM scans.

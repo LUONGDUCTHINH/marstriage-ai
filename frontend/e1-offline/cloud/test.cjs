@@ -2,10 +2,11 @@ const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const {createHash}=require('node:crypto');
 const fs=require('node:fs'), path=require('node:path');
+const demand=process.argv.includes('--demand');
 const windowCase=process.argv.includes('--window');
 const candidate=process.argv.includes('--candidate');
 const dual=process.argv.includes('--dual');
-const dir=path.resolve(__dirname,dual?'../../../artifacts/e1_62':process.argv.includes('--demo')?'../../../artifacts/e1_60':windowCase?'../../../artifacts/e1_58':candidate?'../../../artifacts/e1_47':'../../../artifacts/e1_40');
+const dir=path.resolve(__dirname,demand?'../../../artifacts/e1_73':dual?'../../../artifacts/e1_62':process.argv.includes('--demo')?'../../../artifacts/e1_60':windowCase?'../../../artifacts/e1_58':candidate?'../../../artifacts/e1_47':'../../../artifacts/e1_40');
 const html=fs.readFileSync(path.join(dir,candidate?'mock.html':'index.html'),'utf8');
 const preview=fs.readFileSync(path.resolve(dir,'../e1_38/preview.html'),'utf8');
 const fixture=JSON.parse(preview.match(/id="data">([^<]+)<\/script>/)[1]);
@@ -23,6 +24,7 @@ async function main(){
     p.setDefaultTimeout(7000);
     const errors=[];
     p.on('pageerror',e=>errors.push(e.message));
+    let refreshes=0;
     let challenge,state,redirect,mode='',tokens=0,creates=0,puts=0,gets=0,polls=0,step=0,f;
     const headers={'access-control-allow-origin':app,'access-control-expose-headers':'x-amz-version-id','cache-control':'no-store'};
     // A fulfilled HTTP redirect can bypass routing and reach another local server.
@@ -60,8 +62,13 @@ async function main(){
         return navigate(route,redirect);
       }
       if(u.origin===login && u.pathname==='/oauth2/token'){
-        tokens++;
         const body=new URLSearchParams(r.postData());
+        if(demand && body.get('grant_type')==='refresh_token'){
+          assert.equal(body.get('refresh_token'),'test-refresh');
+          refreshes++;
+          return json({token_type:'Bearer',access_token:'test-access',expires_in:900,scope});
+        }
+        tokens++;
         assert.equal(method,'POST');
         assert.equal(body.get('code'),'demo');
         assert.equal(body.get('client_id'),'offline');
@@ -70,7 +77,7 @@ async function main(){
         assert(!body.has('client_secret'));
         assert.equal(sha(body.get('code_verifier')).toString('base64url'),challenge);
         return json({token_type:'Bearer',access_token:'test-access',id_token:'test-id',refresh_token:'test-refresh',
-          expires_in:mode==='expired'?1:mode==='short'?600:900,scope:mode==='scope'?'openid':scope});
+          expires_in:demand?65:mode==='expired'?1:mode==='short'?600:900,scope:mode==='scope'?'openid':scope});
       }
       if(u.origin===login && u.pathname==='/logout'){
         assert.equal(q.get('logout_uri'),app+'/');
@@ -80,10 +87,12 @@ async function main(){
       if(u.origin===api){
         assert.equal(h.authorization,'Bearer test-access');
         if(u.pathname==='/web/jobs' && method==='POST'){
+          if(demand && mode==='quota')return route.fulfill({status:429,headers,json:{message:'Daily quota reached'}});
           creates++;
           if(mode==='denied')return route.fulfill({status:403,headers,body:'{}'});
           const input=r.postDataJSON();
-          assert.equal(input.request_id,'3'.repeat(32));
+          if(demand)assert.match(input.request_id,/^e173[a-f0-9]{28}$/);
+          else assert.equal(input.request_id,'3'.repeat(32));
           f=JSON.parse(JSON.stringify(fixture).replaceAll(fixture.body.request_id,input.request_id));
           assert.deepEqual(input,f.body);
           assert.equal(step++,0);
@@ -113,7 +122,7 @@ async function main(){
           if(k==='Content-Length')assert.equal(String(r.postDataBuffer().length),v);
           else assert.equal(h[k.toLowerCase()],v,k);
         }
-        return route.fulfill({headers:dual?headers:{...headers,'x-amz-version-id':f.done.input_version_id},body:''});
+        return route.fulfill({headers:(dual||demand)?headers:{...headers,'x-amz-version-id':f.done.input_version_id},body:''});
       }
       assert.equal(method,'GET');
       assert.equal(step,4);
@@ -143,6 +152,38 @@ async function main(){
     await hold.close();
     }
     await p.goto(app);
+    if(demand){
+      const choose=()=>p.setInputFiles('#image',{name:'sample.png',mimeType:'image/png',buffer:sample});
+      await choose();
+      await p.waitForSelector('#preview');
+      await p.click('#login');
+      await p.waitForSelector('#logout');
+      const ids=new Set();
+      for(let n=1;n<=2;n++){
+        if(n===2)await choose();
+        await p.waitForSelector('#submitJob:enabled');
+        await p.evaluate(()=>{const btn=document.querySelector('#submitJob');btn.click();btn.click()});
+        await p.waitForSelector('#workspace');
+        ids.add(f.body.request_id);
+        assert.equal(await p.locator('#notice details button').count(),13);
+        assert.equal(await p.locator('#layers button').count(),5);
+        assert.deepEqual([creates,puts,gets,tokens],[n,n,13*n,1]);
+        assert.equal(p.url(),app+'/aws');
+        step=polls=0;
+      }
+      assert.equal(ids.size,2);
+      assert.equal(refreshes,1);
+      assert.equal(await p.evaluate(()=>sessionStorage.length+localStorage.length),0);
+      mode='quota';
+      await choose();
+      await p.click('#submitJob');
+      await p.getByText(/Đã đủ 10 lượt/).waitFor();
+      assert.equal(puts,2);
+      assert(await p.isHidden('#workspace'));
+      assert.deepEqual(errors,[]);
+      console.log('PASS offline demand: PKCE, draft, two jobs, double-click, 26 files, 5 layers');
+      return;
+    }
     const times=await p.evaluate(async f=>{
       const run=async finish=>{
         let elapsed=0, polls=0, creates=0;

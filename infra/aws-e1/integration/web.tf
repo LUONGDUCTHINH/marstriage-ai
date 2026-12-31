@@ -18,7 +18,7 @@ resource "aws_apigatewayv2_api" "web" {
   protocol_type                = "HTTP"
   disable_execute_api_endpoint = var.gateway_phase != "open"
   cors_configuration {
-    allow_origins = [local.origin]
+    allow_origins = [local.origin, "https://d26odsqopteic0.cloudfront.net"]
     allow_methods = ["GET", "POST", "OPTIONS"]
     allow_headers = ["authorization", "content-type"]
     max_age       = 300
@@ -60,7 +60,7 @@ resource "aws_s3_bucket_cors_configuration" "artifacts" {
   for_each = local.instances
   bucket   = "${local.prefix}-artifacts-${each.value.account_id}"
   cors_rule {
-    allowed_origins = [local.origin]
+    allowed_origins = [local.origin, "https://d26odsqopteic0.cloudfront.net"]
     allowed_methods = ["PUT", "GET", "HEAD"]
     allowed_headers = ["content-type", "if-none-match", "x-amz-server-side-encryption", "x-amz-checksum-sha256"]
     expose_headers  = ["ETag", "x-amz-version-id", "x-amz-checksum-sha256"]
