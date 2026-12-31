@@ -71,9 +71,9 @@ resource "aws_cognito_user_pool_client" "web" {
     "${aws_cognito_resource_server.jobs.identifier}/jobs.access"
   ]
 
-  callback_urls        = ["http://localhost:5173/auth/callback"]
+  callback_urls        = ["http://localhost:5173/auth/callback", "https://d26odsqopteic0.cloudfront.net/auth/callback"]
   default_redirect_uri = "http://localhost:5173/auth/callback"
-  logout_urls          = ["http://localhost:5173/"]
+  logout_urls          = ["http://localhost:5173/", "https://d26odsqopteic0.cloudfront.net/"]
 
   explicit_auth_flows           = ["ALLOW_REFRESH_TOKEN_AUTH"]
   prevent_user_existence_errors = "ENABLED"

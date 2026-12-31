@@ -25,7 +25,7 @@ locals {
 
 resource "aws_lambda_function" "api" {
   function_name = local.api_lambda_name
-  description   = local.stage_hold ? "E1.47 candidate - HOLD" : "MARSTRIAGE-AI E1 Review and Job API - Lambda RC1"
+  description   = var.on_demand != "off" ? "E1.73 on-demand" : local.stage_hold ? "E1.47 candidate - HOLD" : "MARSTRIAGE-AI E1 Review and Job API - Lambda RC1"
 
   role          = aws_iam_role.review_api.arn
   handler       = local.stage_hold ? local.hold_config.api.handler : "review_lambda.handler"
@@ -40,7 +40,7 @@ resource "aws_lambda_function" "api" {
   timeout     = 30
   publish     = false
 
-  reserved_concurrent_executions = (var.review_hold_probe || local.demo_window) ? 1 : 0
+  reserved_concurrent_executions = (var.review_hold_probe || local.demo_window || var.on_demand == "enabled") ? 1 : 0
 
   ephemeral_storage {
     size = 512
@@ -62,7 +62,7 @@ resource "aws_lambda_function" "api" {
 
   tags = {
     Component          = "HumanReviewAPI"
-    ApplicationRelease = local.stage_hold ? "e147-hold" : "lambda-rc1"
+    ApplicationRelease = var.on_demand != "off" ? "e173" : local.stage_hold ? "e147-hold" : "lambda-rc1"
     SourceCommit       = local.stage_hold ? "unreleased" : local.lambda_release_manifest.source_commit
   }
 
@@ -87,7 +87,7 @@ resource "aws_lambda_function" "api" {
     precondition {
       condition = (
         local.lambda_release_manifest.source_commit == "4f06b734bc0b29808b6a5618d7959ad3ab45f741" &&
-        (local.stage_hold ? filesha256(local.api_lambda_zip) == "308f9c6063f748391d95ecd6f304bc5d932d4d3e27542872591ed8f3a24086ae" : filebase64sha256(local.api_lambda_zip) == local.lambda_release_manifest.packages.api.source_code_hash_base64)
+        (var.on_demand != "off" ? filesha256(local.api_lambda_zip) == "ca74e4a029b57fa27e16d8317120e44b97d3d06bd1b5058eb73bb87b16e0e5e5" : local.stage_hold ? filesha256(local.api_lambda_zip) == "308f9c6063f748391d95ecd6f304bc5d932d4d3e27542872591ed8f3a24086ae" : filebase64sha256(local.api_lambda_zip) == local.lambda_release_manifest.packages.api.source_code_hash_base64)
       )
       error_message = "API Lambda RC1 release integrity verification failed."
     }
@@ -102,7 +102,7 @@ resource "aws_lambda_function" "api" {
 
 resource "aws_lambda_function" "dispatcher" {
   function_name = local.dispatcher_lambda_name
-  description   = local.stage_hold ? "E1.47 candidate - HOLD" : "MARSTRIAGE-AI E1 Dispatcher - Lambda RC1"
+  description   = var.on_demand != "off" ? "E1.73 on-demand" : local.stage_hold ? "E1.47 candidate - HOLD" : "MARSTRIAGE-AI E1 Dispatcher - Lambda RC1"
 
   role          = aws_iam_role.dispatcher.arn
   handler       = local.stage_hold ? local.hold_config.dispatcher.handler : "dispatcher_e1.handler"
@@ -117,7 +117,7 @@ resource "aws_lambda_function" "dispatcher" {
   timeout     = local.stage_hold ? local.hold_config.dispatcher.timeout : 60
   publish     = false
 
-  reserved_concurrent_executions = local.demo_window ? 1 : 0
+  reserved_concurrent_executions = (local.demo_window || var.on_demand == "enabled") ? 1 : 0
 
   ephemeral_storage {
     size = 512
@@ -136,7 +136,7 @@ resource "aws_lambda_function" "dispatcher" {
 
   tags = {
     Component          = "Dispatcher"
-    ApplicationRelease = local.stage_hold ? "e147-hold" : "lambda-rc1"
+    ApplicationRelease = var.on_demand != "off" ? "e173" : local.stage_hold ? "e147-hold" : "lambda-rc1"
     SourceCommit       = local.stage_hold ? "unreleased" : local.lambda_release_manifest.source_commit
   }
 
@@ -152,7 +152,7 @@ resource "aws_lambda_function" "dispatcher" {
     precondition {
       condition = (
         local.lambda_release_manifest.source_commit == "4f06b734bc0b29808b6a5618d7959ad3ab45f741" &&
-        (local.stage_hold ? filesha256(local.dispatcher_lambda_zip) == "b4c9b5a4b6d7850e92eca06b7bd64bbcb1230a95f1539f736b3a0a514881c9bd" : filebase64sha256(local.dispatcher_lambda_zip) == local.lambda_release_manifest.packages.dispatcher.source_code_hash_base64)
+        (var.on_demand != "off" ? filesha256(local.dispatcher_lambda_zip) == "cb19532e3bf7cbf5945f36927e5bf188a66255c5e71f216450f61ee0643684ca" : local.stage_hold ? filesha256(local.dispatcher_lambda_zip) == "b4c9b5a4b6d7850e92eca06b7bd64bbcb1230a95f1539f736b3a0a514881c9bd" : filebase64sha256(local.dispatcher_lambda_zip) == local.lambda_release_manifest.packages.dispatcher.source_code_hash_base64)
       )
       error_message = "Dispatcher Lambda release integrity verification failed."
     }

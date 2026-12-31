@@ -18,7 +18,7 @@ CONFIG = {
 }
 
 
-def build(config=None, *, window=False):
+def build(config=None, *, window=False, demand=False):
     config = CONFIG if config is None else config
     script = "\n".join(
         (FRONT / file).read_text()
@@ -28,7 +28,11 @@ def build(config=None, *, window=False):
             "cloud/cognito.js",
             "local/preview.js",
             *(("cloud/draft.js",) if window else ()),
-            "cloud/window.js" if window else "cloud/client.js",
+            "cloud/demand.js"
+            if demand
+            else "cloud/window.js"
+            if window
+            else "cloud/client.js",
         )
     )
     hosts = " ".join(config[k] for k in ("issuerOrigin", "apiOrigin", "bucketOrigin"))
